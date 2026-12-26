@@ -1,0 +1,100 @@
+import AppKit
+import RouterCore
+import RouterDiscovery
+import Testing
+@testable import RouterMonitor
+
+@Test func plainInputGateNeverDropsASupportedShortcut() {
+    for code in UInt16(0)...127 {
+        for flags: CGEventFlags in [[],.maskShift,.maskCommand,.maskAlternate,.maskControl,.maskSecondaryFn] {
+            let key = Layout(id:"qa",labels:[:]).shortcut(code,flags:flags)
+            if key != nil { #expect(InputGate.needsRouting(code:code,flags:flags)) }
+        }
+    }
+    #expect(!InputGate.needsRouting(code:0,flags:[.maskShift]))
+    #expect(InputGate.needsRouting(code:49,flags:.maskAlternate))
+}
+
+@Test @MainActor func inputWakeCoalescesAndNeverRunsInTheCallback() async {
+    let wake = RoutingWake()
+    var runs = 0
+    for _ in 0..<6 { wake.schedule { runs += 1 } }
+    #expect(runs == 0)
+    for _ in 0..<100 where runs == 0 { await Task.yield() }
+    #expect(runs == 1)
+}
+
+@Test func isolatedObservationsHaveIndependentLifetimes() {
+    var sessions = DiscoverySessions<Int>()
+    for value in 1...6 { sessions.freeze(value) }
+    sessions.observing = 7
+    #expect(sessions.sealed == [3,4,5,6])
+    #expect(sessions.takeLatest { $0 < 6 } == 5)
+    #expect(sessions.observing == 7 && sessions.sealed.isEmpty)
+    sessions.freeze(8)
+    sessions.invalidate()
+    #expect(sessions.observing == nil && sessions.sealed.isEmpty)
+}
+
+@Test @MainActor func menuForecastNeverCreatesOrExecutesRules() throws {
+    let layout = Layout(id:"qa",labels:[0:"A",8:"C"])
+    let key = try #require(ShortcutForecast.parse("@$a",layout:layout))
+    #expect(key == ShortcutForecast.parse("@A",layout:layout))
+    #expect(key.modifiers == [.command,.shift])
+    #expect(ShortcutForecast.parse("@@a",layout:layout) == nil)
+    #expect(ShortcutForecast.parse("@a",layout:Layout(id:"qa",labels:[0:"A",2:"A"])) == nil)
+    let copy = try #require(ShortcutForecast.parse("@c",layout:layout))
+    let a = Command(key,title:"Search…")
+    let model = Dashboard(nil)
+    model.running = ["A","B","C","D"]
+    model.catalogs["A"] = MenuResult(commands:[a,Command(copy,title:"Copy")],available:true)
+    model.catalogs["B"] = MenuResult(commands:[Command(key,title:"Translate"),Command(copy,title:"复制")],available:true)
+    model.catalogs["C"] = MenuResult(commands:[Command(key,title:"search...")],available:true)
+    model.customKeys = ["A":[key],"D":[key],"stopped":[key]]
+    let index = model.forecast
+    #expect(index.peers(for:key,excluding:"A") == ["D"])
+    #expect(index.menuPeers(for:a,excluding:"A") == ["B"])
+    #expect(index.menuPeers(for:Command(copy,title:"Copy"),excluding:"A").isEmpty)
+    #expect(model.candidates.contains { $0.app == "A" && $0.other.contains("自定义菜单") })
+    #expect(model.book.history.isEmpty && model.book.rules.isEmpty && model.routable.isEmpty)
+    model.running = ["A"]
+    #expect(model.candidates.isEmpty)
+}
+
+@Test func stageMeasurementsAreBoundedAndExpire() {
+    var samples = RouteDiagnostics.Measurements()
+    for n in 1...200 { samples.append(n,at:Double(n)) }
+    let summary = samples.summary(at:201)
+    #expect(summary?.count == 128)
+    #expect(summary?.p95Microseconds == 194)
+    #expect(summary?.maxMicroseconds == 200)
+    #expect(samples.summary(at:1400) == nil)
+}
+
+@Test @MainActor func replayOrdinaryInputAndCachedChords() throws {
+    // Synthetic events are passed to the local filter, never posted to the OS.
+    let layout = Layout(id:"qa",labels:[0:"A"])
+    let key = try #require(layout.shortcut(0,flags:[.maskShift,.maskCommand]))
+    let cache = [key:1]
+    let plain = try #require(CGEvent(keyboardEventSource:nil,virtualKey:0,keyDown:true))
+    plain.flags = []
+    let monitor = Monitor()
+    var plainTimes = [UInt64]()
+    var lookupTimes = [UInt64]()
+    var matched = 0
+    for i in 0..<10_000 {
+        let start = DispatchTime.now().uptimeNanoseconds
+        let intercepted = monitor.handleInput(.keyDown,plain)
+        let middle = DispatchTime.now().uptimeNanoseconds
+        let sampled = layout.shortcut(UInt16(i % 2),flags:[.maskShift,.maskCommand])
+        matched += sampled.flatMap { cache[$0] } ?? 0
+        let end = DispatchTime.now().uptimeNanoseconds
+        plainTimes.append(middle - start)
+        lookupTimes.append(end - middle)
+        if intercepted { Issue.record("Ordinary input was intercepted"); break }
+    }
+    #expect(matched == 5000)
+    if plainTimes.count == 10_000 {
+        print("10k synthetic P95 (ns): ordinary \(plainTimes.sorted()[9499]), layout + dictionary \(lookupTimes.sorted()[9499])")
+    }
+}

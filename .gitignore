@@ -1,0 +1,24 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.p12
+*.cer
+*.key
+*.mobileprovision
+.env
+.env.*
+Local/
+*.log
+*.xcresult/
+__pycache__/
+
+# Local marketing drafts
+/docs/press/
+/宣发物料/
