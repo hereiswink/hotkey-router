@@ -5,7 +5,7 @@
   <p>
     <a href="https://hotkey.peakarea.online"><strong>Interactive Demo ↗</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest"><strong>Download macOS Beta ↗</strong></a>
+    <a href="https://github.com/hereiswink/hotkey-router/releases"><strong>Download macOS Beta ↗</strong></a>
     &nbsp;·&nbsp;
     <a href="#build-from-source">Build from Source</a>
     &nbsp;·&nbsp;
@@ -79,9 +79,9 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 > **Requirements**: Apple Silicon Mac, macOS 14 or later. *(Note: The current app UI is in Simplified Chinese.)*
 
-1. Download the latest `.dmg` from the [**Releases page**](https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest).
+1. Download the latest `.dmg` from the [**Releases page**](https://github.com/hereiswink/hotkey-router/releases).
 2. Drag **热键路由** into **Applications**, eject the disk image, and launch it from Applications.
-3. **If macOS blocks the first launch**: prebuilt beta packages are locally signed and not yet Apple-notarized. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+3. The beta is locally signed and has not been notarized by Apple. If macOS blocks it, check the download source and checksum and review [Apple’s guidance](https://support.apple.com/102445).
 4. Review detected conflicts in **Shortcut Checkup (`快捷键体检`)**, then enable automatic routing in the sidebar when ready.
 
 <details>
@@ -148,9 +148,9 @@ You can test any chord in **Shortcut Lab (`快捷键实验室`)**: start a check
 </details>
 
 <details>
-<summary><strong>Why do download links go to HotkeyRouter-Releases?</strong></summary>
+<summary><strong>Where can I download the beta and check for updates?</strong></summary>
 
-Prebuilt `.dmg` binaries, `.sha256` checksums, and the Sparkle appcast feed are hosted in a dedicated public repository ([hereiswink/HotkeyRouter-Releases](https://github.com/hereiswink/HotkeyRouter-Releases/releases)) to keep this source repository clean.
+Open [Releases](https://github.com/hereiswink/hotkey-router/releases) and download the DMG and matching SHA-256 file under Assets. From 26.2.11, use Settings → Software Update. Earlier feed URLs continue to serve the same [signed appcast](appcast.xml).
 
 </details>
 

@@ -1,0 +1,30 @@
+name: 热键路由故障反馈
+description: 描述异常表现，附上可选的公开诊断摘要
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 内容公开可见。请勿提交完整诊断报告、键值、路径、窗口内容或账号信息。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤与出现频率
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期表现
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际表现
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 公开诊断摘要
+      description: 从诊断报告预览中复制公开摘要，或手动填写应用与系统版本。

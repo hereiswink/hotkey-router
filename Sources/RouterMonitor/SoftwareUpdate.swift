@@ -4,7 +4,7 @@ import Sparkle
 
 @MainActor @Observable
 final class SoftwareUpdate {
-    static let releases = URL(string: "https://github.com/hereiswink/HotkeyRouter-Releases/releases")!
+    static let releases = URL(string: "https://github.com/hereiswink/hotkey-router/releases")!
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []

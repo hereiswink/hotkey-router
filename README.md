@@ -5,7 +5,7 @@
   <p>
     <a href="https://hotkey.peakarea.online"><strong>在线交互体验 ↗</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest"><strong>下载 macOS 公测版 ↗</strong></a>
+    <a href="https://github.com/hereiswink/hotkey-router/releases"><strong>下载 macOS 公测版 ↗</strong></a>
     &nbsp;·&nbsp;
     <a href="#从源码构建">从源码构建</a>
     &nbsp;·&nbsp;
@@ -78,9 +78,9 @@
 
 > **系统要求**：Apple 芯片（M 系列）Mac，macOS 14 或更高版本。
 
-1. 前往 [**Releases 页面**](https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest) 下载最新 `.dmg` 安装包。
+1. 前往 [**Releases 页面**](https://github.com/hereiswink/hotkey-router/releases) 下载最新 `.dmg` 安装包。
 2. 打开 DMG，将 **「热键路由」** 拖入 **「应用程序」** 文件夹，然后推出磁盘映像再从「应用程序」启动（请勿在 DMG 内直接运行和授权）。
-3. **如遇 macOS 提示“无法验证开发者”**：当前公测版采用本地签名、尚未通过 Apple 公证。打开 **「系统设置 → 隐私与安全性」**，滚动到底部点击 **「仍要打开」** 即可。
+3. 当前公测版采用本地签名，未经 Apple 公证。若 macOS 阻止首次打开，请先核对下载来源和校验值，并参阅 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
 4. 启动后先通过 **「快捷键体检」** 查看冲突；需要自动分流时，在侧栏开启 **「自动路由」** 并按引导授予权限。
 
 <details>
@@ -147,9 +147,9 @@ sh Scripts/build-monitor.sh
 </details>
 
 <details>
-<summary><strong>为什么安装包下载会跳转到 HotkeyRouter-Releases 仓库？</strong></summary>
+<summary><strong>在哪里下载公测版和检查更新？</strong></summary>
 
-为了让源码仓库保持轻量干净，编译后的 DMG 安装包、SHA-256 校验文件和 Sparkle 自动更新清单统一托管在独立的公开仓库 [hereiswink/HotkeyRouter-Releases](https://github.com/hereiswink/HotkeyRouter-Releases/releases)。
+在 [Releases](https://github.com/hereiswink/hotkey-router/releases) 选择最新公测版，下载 Assets 中的 DMG 和同名 SHA-256 校验文件。26.2.11 起可在「设置 → 软件更新」检查更新。旧版内置地址会继续提供同一份[签名更新清单](appcast.xml)。
 
 </details>
 

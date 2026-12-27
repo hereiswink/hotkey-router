@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>SUFeedURL</key>
-    <string>https://raw.githubusercontent.com/hereiswink/HotkeyRouter-Releases/main/appcast.xml</string>
+    <string>https://raw.githubusercontent.com/hereiswink/hotkey-router/main/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>8FPhsl0U6CIATRdStrceqa+IIu/NmKMy7L7NA6qPdn8=</string>
     <key>SUEnableAutomaticChecks</key>

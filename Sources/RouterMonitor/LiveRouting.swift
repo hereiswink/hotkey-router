@@ -22,7 +22,7 @@ private struct Target {
 
     init?(_ app: NSRunningApplication, _ peer: NSRunningApplication?, _ command: Command,
           existing: Binding? = nil, source: Int? = nil, paired: Bool = false,
-          identify: (NSRunningApplication) -> (ApplicationID, SignedProcess)? = Target.identity) {
+          identify: @MainActor (NSRunningApplication) -> (ApplicationID, SignedProcess)? = Target.identity) {
         guard command.identifiable, let (owner, seal) = identify(app) else { return nil }
         let external: ExternalAction
         if let peer {
