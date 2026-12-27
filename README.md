@@ -1,59 +1,158 @@
 <div align="center">
-  <img src="docs/icon.png" width="76" alt="">
-  <h1>热键路由</h1>
-  <p>不用改快捷键，也能让它在不同应用里执行不同的操作。</p>
-  <p><strong><a href="https://github.com/hereiswink/HotkeyRouter-Releases/releases/tag/v26.2.12">下载 Mac 试用版 ↗</a></strong>　·　<a href="https://github.com/hereiswink/hotkey-router/issues">反馈问题</a>　·　<a href="README_EN.md">English</a></p>
-  <p><sub>Apple 芯片 Mac　·　macOS 14 及以上　·　26.2.12</sub></p>
+  <img src="docs/icon.png" width="76" alt="热键路由图标">
+  <h1>热键路由 · Hotkey Router</h1>
+  <p><strong>不用改快捷键，也能让同一个组合键在不同 Mac 应用里各司其职。</strong></p>
+  <p>
+    <a href="https://hotkey.peakarea.online"><strong>在线交互体验 ↗</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest"><strong>下载 macOS 公测版 ↗</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#从源码构建">从源码构建</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/hereiswink/hotkey-router/issues">反馈问题</a>
+    &nbsp;·&nbsp;
+    <a href="README_EN.md">English</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/macOS-14%2B-111111?style=flat-square" alt="macOS 14+">
+    <img src="https://img.shields.io/badge/Apple_Silicon-arm64-111111?style=flat-square" alt="Apple Silicon">
+    <img src="https://img.shields.io/badge/Swift-6-F05138?style=flat-square" alt="Swift 6">
+    <img src="https://img.shields.io/badge/License-MIT-544FE0?style=flat-square" alt="MIT License">
+  </p>
 </div>
 
-## 想在编辑器里查找命令，却弹出了截图框？
-
-假设这两个动作都用了 <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd>。热键路由确认冲突后，再按这个快捷键，你就能选这次要做什么。
-
 <p align="center">
-  <img src="docs/shortcut-zh.gif" width="900" alt="选择器中第一项是查找操作，第二项是截取区域。先截图一次，再把查找操作设为编辑器的默认选择。">
-  <br><sub>交互示意　·　按数字只执行一次，按住 Command 再选就会记住。</sub>
+  <img src="docs/hero-banner.png" width="840" alt="热键路由：单个快捷键按当前应用分流至前台菜单或全局操作">
 </p>
 
-**这次想截图**<br>
-在弹窗里按 <kbd>2</kbd>。截完图，下次按原来的快捷键，仍会问你选哪一个。
+## 为什么做热键路由？
 
-**以后在编辑器里都想查找命令**<br>
-在弹窗里按 <kbd>⌘</kbd> + <kbd>1</kbd>。这次立即打开「查找操作」，以后在编辑器里按 <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> 也会直接打开它。其他应用不受影响。
+在 Mac 上装了 IDE、截图、翻译、启动器之后，快捷键打架几乎无法避免——比如在编辑器里按 <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> 想查找命令，屏幕却突然变暗弹出了全局截图。
 
-## 开始使用
+| 处理方式 | 结果 |
+| --- | --- |
+| 改掉其中一个快捷键 | 破坏多年肌肉记忆，部分系统或应用热键还改不了 |
+| 关掉常驻全局工具 | 每次用都要手动去菜单栏点，效率打折 |
+| **热键路由** | **保留原快捷键**：冲突时当场二选一，或按当前应用记住偏好，选前台时全局动作整段不触发 |
 
-1. **安装应用**　从[发布页](https://github.com/hereiswink/HotkeyRouter-Releases/releases/tag/v26.2.12)下载 DMG，核对同名 SHA-256 校验文件后，将热键路由拖入「应用程序」。试用版采用本地签名，未经 Apple 公证，macOS 可能阻止启动。
-2. **检查冲突**　应用默认只读。打开「快捷键体检」，看看哪些菜单命令和全局快捷键发生了冲突。
-3. **开启自动路由**　按提示在「系统设置 → 隐私与安全性」中授权。第一次按键会照常放行，原来的动作仍可能执行。等应用确认冲突后，再按一次试试。
+## 核心体验
+
+假设编辑器菜单与截图工具都占用了 <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd>。确认冲突后，再次按下它并松开修饰键：
+
+<p align="center">
+  <img src="docs/shortcut-zh.gif" width="840" alt="冲突选择器交互示意：按数字仅执行一次，按住 Command 再选按当前应用记住">
+  <br><sub>交互示意 · 按数字仅本次执行，按住 ⌘ 再选将按当前应用记住，按 Esc 取消（无倒计时催促）</sub>
+</p>
+
+- **临时二选一**：按 <kbd>1</kbd> 或 <kbd>2</kbd> 仅本次执行；下次按同一快捷键仍会询问。
+- **按应用独立记忆**：按 <kbd>⌘</kbd> + <kbd>1</kbd> / <kbd>2</kbd> 立即执行并记住偏好。例如在编辑器里记住「查找操作」，切到浏览器或访达后，<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> 仍照常截图，互不干扰。
+- **原生支持双输入源冲突**：针对双输入源切换快捷键被占用或撞车的场景提供定向分流。
+- **把黑盒快捷键变透明**：
+  - **快捷键体检（冲突预判）**：扫描运行中应用的菜单快捷键、自定义绑定与系统热键，提前发现潜在冲突。
+  - **快捷键实验室**：点击开始检测，30 秒内切到目标应用按一次组合键，直观查看是谁接走了按键。
+  - **菜单栏无打扰反馈**：菜单栏分叉图标用蓝 / 紫分支指示本次去向；按住 <kbd>⌥</kbd> 单击图标即可随时暂停或恢复。
+
+## 工作原理与安全设计
+
+热键路由采用**零侵入、先核验再接管**的保守策略，宁可少接管，也绝不乱吞正常输入：
+
+1. **默认只读启动**：首次打开不接管任何按键，你可以先做「快捷键体检」或在预览中体验选择器。
+2. **首次触发自然放行**：开启自动路由后，遇到新冲突的第一次按键会照常放行。应用在本地核实前台存在唯一可读的菜单命令、且全局热键接收方身份可验证（或检测到双输入源切换）后，才建立该应用的冲突规则。
+3. **运行时上下文校验**：每次分流前复核应用签名、进程、窗口与菜单状态；选择前台菜单命令时，在事件层完整阻断全局热键，避免“先弹截图再撤回”。
+4. **自动降级兜底**：若事件监听在 1 分钟内连续中断 3 次，自动退回只读模式，绝不卡住键盘。
+
+## 隐私与权限说明
+
+热键路由需要两项 macOS 系统权限，所有源码均以 **MIT 许可**公开，你可以直接审计代码或自行编译运行：
+
+| 权限 | 仅用于 | 明确不做的事 |
+| --- | --- | --- |
+| **辅助功能** | 读取当前应用菜单命令，并在你选择后执行对应操作 | 不读取窗口正文内容、不碰剪贴板 |
+| **输入监控** | 识别实体组合快捷键 | 不记录日常打字内容、不上传任何按键数据 |
+
+- **不需要屏幕录制权限**。
+- **100% 本地处理**：规则与路由记录仅存于本机；用于排查问题的诊断报告仅在内存中脱敏保留，不会自动上传。
+- **联网范围**：公测版安装包仅内置 [Sparkle](https://sparkle-project.org/) 用于检查更新，可在「设置 → 软件更新」中随时关闭；从源码构建的开发版默认不包含更新源。
+
+## 安装与首次打开
+
+> **系统要求**：Apple 芯片（M 系列）Mac，macOS 14 或更高版本。
+
+1. 前往 [**Releases 页面**](https://github.com/hereiswink/HotkeyRouter-Releases/releases/latest) 下载最新 `.dmg` 安装包。
+2. 打开 DMG，将 **「热键路由」** 拖入 **「应用程序」** 文件夹，然后推出磁盘映像再从「应用程序」启动（请勿在 DMG 内直接运行和授权）。
+3. **如遇 macOS 提示“无法验证开发者”**：当前公测版采用本地签名、尚未通过 Apple 公证。打开 **「系统设置 → 隐私与安全性」**，滚动到底部点击 **「仍要打开」** 即可。
+4. 启动后先通过 **「快捷键体检」** 查看冲突；需要自动分流时，在侧栏开启 **「自动路由」** 并按引导授予权限。
+
+<details>
+<summary><strong>校验 DMG 的 SHA-256（可选）</strong></summary>
+
+发布页同时提供同名 `.sha256` 校验文件，下载到同一目录后可在终端验证：
+
+```sh
+shasum -a 256 -c HotkeyRouter-*.dmg.sha256
+```
+
+</details>
+
+## 从源码构建
+
+需要 macOS 14+ 与包含 Swift Testing 的 Swift 6 工具链（首次构建会通过 SwiftPM 拉取 Sparkle 2.11.1）。
+
+```sh
+git clone https://github.com/hereiswink/hotkey-router.git
+cd hotkey-router
+
+# 1. 运行单元测试
+swift test
+
+# 2. 构建免权限预览版（使用示例数据，按 1 / 2 体验选择器）
+sh Scripts/build-preview.sh
+open .build/preview/热键路由.app
+
+# 3. 构建完整菜单栏应用（开发版使用独立标识与本地配置路径）
+sh Scripts/build-monitor.sh
+```
+
+> 本地重新编译默认使用临时签名，重编后可能需要重新授权；可设置 `ROUTER_SIGN_ID` 指定本机固定签名身份。完整开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+### 模块结构
+
+| 模块 | 职责 |
+| --- | --- |
+| [RouterCore](Sources/RouterCore) | 键位模型、规则匹配、上下文状态机与路由决策（无系统 UI 依赖） |
+| [RouterDiscovery](Sources/RouterDiscovery) | 按键映射、事件配对、冲突候选与归属判定 |
+| [RouterMonitor](Sources/RouterMonitor) | macOS 菜单栏、前台切换、辅助功能菜单读取、事件阻断与受控派发 |
+| [RouterStorage](Sources/RouterStorage) | 版本化 JSON 规则持久化、校验与原子写入 |
+| [RouterDesign](Sources/RouterDesign) | 设计常量、键帽与通用界面组件 |
+| [RouterApp](Sources/RouterApp) | SwiftUI 管理面板与免权限预览入口 |
 
 ## 常见问题
 
 <details>
-<summary><strong>怎样取消选择、修改偏好或暂停路由？</strong></summary>
-
-按 <kbd>Esc</kbd> 取消本次选择。想改回每次都问，在首页找到对应的冲突，选择「每次询问」。按住 <kbd>⌥</kbd> 点菜单栏图标可以暂停或恢复路由。
-
-</details>
-
-<details>
 <summary><strong>为什么有些快捷键没有弹出选择框？</strong></summary>
 
-热键路由需要能从前台应用菜单中找到唯一对应的命令，并确认哪个应用接收全局快捷键。只在编辑器内部定义、没有列在菜单里的命令可能无法识别。热键路由也支持双输入源切换时的快捷键冲突。
+为了避免误拦截，热键路由要求：① 前台应用菜单栏中存在唯一对应的命令；② 全局热键的接收方身份可核验（或属于双输入源切换冲突）。仅定义在编辑器内部、未出现在顶部菜单栏中的快捷键，或非标准注册的全局热键，暂不会强行接管。
 
-想检查某个组合键，在「快捷键实验室」点击检测，切回目标应用，在 30 秒内按一次，再回首页查看。原动作仍可能执行，请选无副作用的组合键。「路由记录」可以查看动作发给了谁，收到通知不一定代表执行成功。
+你可以在首页打开 **「快捷键实验室」** 点击检测，30 秒内切到目标应用按一次组合键，直观查看系统识别结果（原动作仍可能触发，建议先用无副作用的组合键测试）。
 
 </details>
 
 <details>
-<summary><strong>需要哪些权限？会联网吗？</strong></summary>
+<summary><strong>怎么修改已记住的偏好，或临时暂停路由？</strong></summary>
 
-「辅助功能」用于读取菜单和执行操作，「输入监控」用于识别按键。快捷键在本机处理。试用版通过 Sparkle 联网检查更新，可在设置中关闭。
+- **临时取消**：选择器弹出时按 <kbd>Esc</kbd>。
+- **改回每次询问**：在首页找到对应冲突，将策略切回「每次询问」。
+- **一秒暂停 / 恢复**：按住 <kbd>⌥</kbd> 单击菜单栏分叉图标；右击菜单栏图标可打开主面板或退出。
+
+</details>
+
+<details>
+<summary><strong>为什么安装包下载会跳转到 HotkeyRouter-Releases 仓库？</strong></summary>
+
+为了让源码仓库保持轻量干净，编译后的 DMG 安装包、SHA-256 校验文件和 Sparkle 自动更新清单统一托管在独立的公开仓库 [hereiswink/HotkeyRouter-Releases](https://github.com/hereiswink/HotkeyRouter-Releases/releases)。
 
 </details>
 
 ---
-
-由 [@hereiswink](https://github.com/hereiswink) 开发与维护 · AI 协作者 **GPT（OpenAI Codex）**
 
 [参与贡献](CONTRIBUTING.md) · [MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
