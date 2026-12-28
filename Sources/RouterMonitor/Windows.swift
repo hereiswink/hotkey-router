@@ -207,6 +207,13 @@ final class Windows: NSObject, NSWindowDelegate {
     var feedback = CheckFeedback()
     private var displayed: VerificationNotice?
     private var displayedText = ""
+    static func activationPolicy(mainWindowOpen: Bool) -> NSApplication.ActivationPolicy {
+        mainWindowOpen ? .regular : .accessory
+    }
+    var applyActivationPolicy: @MainActor (NSApplication.ActivationPolicy) -> Bool = { policy in
+        guard NSApp.activationPolicy() != policy else { return false }
+        return NSApp.setActivationPolicy(policy)
+    }
     init(_ model: Dashboard) { self.model = model }
 
     func show(on target: NSScreen? = nil) {
@@ -231,14 +238,26 @@ final class Windows: NSObject, NSWindowDelegate {
             manager = window
         }
         model.visible = true
+        let becameRegular = applyActivationPolicy(Self.activationPolicy(mainWindowOpen: true))
         model.reload()
         model.refreshApps()
+        if NSApp.isHidden { NSApp.unhide(nil) }
         NSApp.activate(ignoringOtherApps:true)
         if manager?.isMiniaturized == true { manager?.deminiaturize(nil) }
         if let window = manager, let target {
             PanelLayout.placeManager(window, on: target, creating: creating)
         }
         manager?.makeKeyAndOrderFront(nil)
+        if becameRegular {
+            // AppKit may finish registering the .regular process with the Dock
+            // and menu bar on the next turn; complete activation once if needed.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.model.visible, let window = self.manager,
+                      window.isVisible, !window.isMiniaturized, !NSApp.isActive else { return }
+                NSApp.activate(ignoringOtherApps: true)
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
         if !started && model.ax {
             started = true
             model.checkup()
@@ -251,6 +270,7 @@ final class Windows: NSObject, NSWindowDelegate {
         model.events.removeAll()
         model.cancelScan()
         sample?.orderOut(nil)
+        _ = applyActivationPolicy(Self.activationPolicy(mainWindowOpen: false))
     }
     private func buttonFrame(on screen: NSScreen) -> CGRect? {
         guard let button = statusButton, let window = button.window,

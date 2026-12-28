@@ -317,7 +317,7 @@ final class LiveRouting {
                     systemID = system.first { $0.shortcut == command.shortcut }?.id
                 }
                 guard let target = Target(front, peer, command, existing: binding, source: systemID,
-                                          identify: identify) else { continue }
+                                          identify: { identify($0) }) else { continue }
                 prepared[command.shortcut] = ReadyRoute(target: target, window: menu.generation,
                                                         layout: layout, source: source)
             }

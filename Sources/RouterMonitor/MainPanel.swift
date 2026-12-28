@@ -234,7 +234,7 @@ struct DashboardView: View {
                         Button { model.exportDiagnostics() } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "square.and.arrow.up").font(.system(size: panel.width(16))).frame(width: panel.width(21))
-                                Text("导出诊断报告")
+                                Text("诊断与反馈")
                                 Spacer(minLength: 0)
                             }.font(.system(size: max(13, panel.width(14)))).padding(.horizontal, 12).frame(height: panel.height(HR.Control.navRow))
                                 .contentShape(Rectangle())
@@ -279,7 +279,18 @@ struct DashboardView: View {
             .padding(.horizontal, HR.Space.section).padding(.vertical, panel.height(24)).frame(width: panel.sidebar)
             .background(Color.primary.opacity(dark ? 0.05 : 0.04))
             Divider()
-            Group {
+            VStack(spacing: 0) {
+                if let notice = model.feedbackPrompt.notice {
+                    HStack {
+                        Label(notice.kind.rawValue, systemImage: "exclamationmark.triangle")
+                        Spacer()
+                        Button("查看并反馈") {
+                            model.exportDiagnostics(notice: notice.kind)
+                            if model.report != nil { model.feedbackPrompt.dismiss(at: Date(), defaults: .standard) }
+                        }
+                        Button("忽略") { model.feedbackPrompt.dismiss(at: Date(), defaults: .standard) }
+                    }.padding(12)
+                }
                 switch model.screen {
                 case .home: HomeView(model: model)
                 case .apps: CatalogView(model: model)

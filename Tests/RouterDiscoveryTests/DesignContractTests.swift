@@ -429,3 +429,52 @@ import RouterDesign
     #expect(FunctionView.visibleKeys(filter: nil, eventCode: Keys.functionCodes[12]) == Array(Keys.functionCodes.indices))
     #expect(FunctionView.visibleKeys(filter: 99, eventCode: nil) == standard)
 }
+
+@Test @MainActor func dockIconFollowsMainWindowLifecycle() {
+    _ = NSApplication.shared
+    #expect(Windows.activationPolicy(mainWindowOpen: true) == .regular)
+    #expect(Windows.activationPolicy(mainWindowOpen: false) == .accessory)
+
+    let model = Dashboard(nil)
+    let windows = Windows(model)
+    var policies: [NSApplication.ActivationPolicy] = []
+    windows.applyActivationPolicy = { policy in
+        let changed = policies.last != policy
+        policies.append(policy)
+        return changed
+    }
+
+    windows.show()
+    #expect(model.visible)
+    #expect(policies == [.regular])
+
+    windows.manager?.close()
+    #expect(!model.visible)
+    #expect(policies == [.regular, .accessory])
+
+    windows.show()
+    #expect(model.visible)
+    #expect(policies == [.regular, .accessory, .regular])
+
+    windows.manager?.close()
+    #expect(policies == [.regular, .accessory, .regular, .accessory])
+}
+
+@Test @MainActor func mainMenuAndDockMenuExposeStandardWindowAndServiceActions() throws {
+    let target = NSObject()
+    let bar = Monitor.mainMenu(target: target)
+    let submenus = bar.items.compactMap(\.submenu)
+    #expect(submenus.map(\.title) == ["热键路由", "编辑", "窗口"])
+    #expect(submenus[0].items.contains { $0.title == "设置…" && $0.keyEquivalent == "," && $0.target === target })
+    #expect(submenus[0].items.contains { $0.title == "退出热键路由" && $0.keyEquivalent == "q" && $0.target === target })
+    #expect(submenus[1].items.contains { $0.keyEquivalent == "c" })
+    #expect(submenus[1].items.contains { $0.keyEquivalent == "v" })
+    #expect(submenus[2].items.contains { $0.title == "关闭窗口" && $0.keyEquivalent == "w" })
+    #expect(submenus[2].items.contains { $0.title == "最小化" && $0.keyEquivalent == "m" })
+
+    for paused in [false, true] {
+        let dock = Monitor.dockMenu(paused: paused, target: target)
+        #expect(dock.items.map(\.title) == [paused ? "恢复服务" : "暂停服务", "设置…"])
+        #expect(dock.items.allSatisfy { $0.target === target && $0.action != nil })
+    }
+}

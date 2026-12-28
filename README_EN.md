@@ -77,7 +77,9 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 ## Installation
 
-> **Using 26.2.11 or 26.2.12?** The update feed built into these versions is being retired. Check [Releases](https://github.com/hereiswink/hotkey-router/releases) for a version newer than 26.2.12. When available, download and verify its DMG, quit the app, and replace it in Applications. Reinstalling the same version keeps the old feed.
+**26.2.13 · Build 130** shows a Dock icon while the main window is open. Right-click to pause, resume or open settings. Closing the window keeps the menu bar service running. Diagnostic feedback opens a GitHub form. If you opt in to prefilling the summary, the link sends it to GitHub and may remain in browser history. Review before posting publicly. Keep the full JSON private.
+
+> **Using 26.2.11 or 26.2.12?** Download 26.2.13 or later from [Releases](https://github.com/hereiswink/hotkey-router/releases), verify the DMG, quit the old app and replace it in Applications.
 
 > **Requirements**: Apple Silicon Mac, macOS 14 or later. *(Note: The current app UI is in Simplified Chinese.)*
 
@@ -152,7 +154,7 @@ You can test any chord in **Shortcut Lab (`快捷键实验室`)**: start a check
 <details>
 <summary><strong>Where can I download the beta and check for updates?</strong></summary>
 
-Open [Releases](https://github.com/hereiswink/hotkey-router/releases) and download the DMG and matching SHA-256 file under Assets. Future releases will use this repository’s [signed appcast](appcast.xml).
+Open [Releases](https://github.com/hereiswink/hotkey-router/releases) and download the DMG and matching SHA-256 file under Assets. Releases from 26.2.13 use this repository’s [signed appcast](appcast.xml).
 
 </details>
 

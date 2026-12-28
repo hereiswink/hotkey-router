@@ -45,12 +45,14 @@ enum InputHealth {
 }
 
 struct ListenerFailures {
+    private(set) var degraded = false
     private var recent = [Double]()
     mutating func requiresReadOnly(at now: Double) -> Bool {
         recent.removeAll { now - $0 >= 60 }
         recent.append(now)
         if recent.count < 3 { return false }
         recent.removeAll()
+        degraded = true
         return true
     }
 }

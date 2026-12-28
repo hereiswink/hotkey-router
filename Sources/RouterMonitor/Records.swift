@@ -158,6 +158,18 @@ struct HistoryPopover: View {
         let focus = model.focusedShortcut
         let rule = focus.rule
         VStack(alignment:.leading,spacing:0) {
+            if let notice = model.feedbackPrompt.notice {
+                HStack {
+                    Text(notice.kind.rawValue).font(.callout)
+                    Spacer()
+                    Button("查看并反馈") {
+                        openPanel()
+                        model.exportDiagnostics(notice: notice.kind)
+                        if model.report != nil { model.feedbackPrompt.dismiss(at: Date(), defaults: .standard) }
+                    }
+                    Button("忽略") { model.feedbackPrompt.dismiss(at: Date(), defaults: .standard) }
+                }.frame(height: 44)
+            }
             HStack(spacing: HR.Space.small) {
                 Image(systemName:"clock.arrow.circlepath").font(.system(size:16,weight:.medium))
                     .foregroundStyle(ink).frame(width:28,height:28)
@@ -260,7 +272,7 @@ struct HistoryPopover: View {
                     openPanel()
                     model.exportDiagnostics()
                 } label: {
-                    Label("导出诊断报告", systemImage:"square.and.arrow.up")
+                    Label("诊断与反馈", systemImage:"square.and.arrow.up")
                 }.routerButton(RouterAction(expanded:true))
                 Button(action: openPanel) {
                     Label("打开面板",systemImage:"macwindow")
@@ -275,7 +287,7 @@ struct HistoryPopover: View {
         let count = model.book.history.count
         let feedback: CGFloat = model.lastCheck != nil ? 104 : model.lastDelivery == nil ? 0 : 84
         let base = feedback > 0 && count == 0 ? chrome : height(count)
-        return base + feedback + (model.canReview ? 44 : 0) + (model.focusedShortcut.rule == nil ? 0 : 48)
+        return base + feedback + (model.feedbackPrompt.notice == nil ? 0 : 44) + (model.canReview ? 44 : 0) + (model.focusedShortcut.rule == nil ? 0 : 48)
     }
 
     private static let chrome: CGFloat = 204
@@ -298,7 +310,9 @@ struct DiagnosticDocument: FileDocument, Identifiable, Transferable {
     var filename: String { "HotkeyRouter-Diagnostics-" + String(id.uuidString.prefix(8)) }
 
     let summary: String
-    init(_ report: RouteDiagnostics.Report) throws {
+    let feedback: DiagnosticFeedback
+    init(_ report: RouteDiagnostics.Report, notice: FeedbackPrompt.Kind? = nil) throws {
+        feedback = DiagnosticFeedback(report, notice: notice)
         data = try report.json()
         if !report.recordingEnabled {
             summary = "后台记录已关闭。仅导出当前设备、权限和服务状态。"
@@ -333,37 +347,82 @@ struct DiagnosticPreview: View {
     @State private var failed = false
     @State private var saved: URL?
     @State private var copied: Bool?
+    @State private var full = false
+    @State private var includeSummary = false
+    @State private var openingStatus: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: HR.Space.section) {
-            Label("诊断报告预览", systemImage: "doc.text").pageTitle()
-            Text(document.summary + " 文件由你手动分享，不会自动上传。")
-                .meta().fixedSize(horizontal: false, vertical: true)
-            DiagnosticText(document: document).id(document.id)
-                .clipShape(.rect(cornerRadius: HR.Radius.track))
-            if failed { Text("保存失败，请尝试其他位置。").foregroundStyle(.red) }
             HStack {
-                if let saved {
+                Label("诊断报告预览", systemImage: "doc.text").pageTitle()
+                Spacer()
+                if let code = document.feedback.fingerprint {
+                    Text(code).font(.caption.monospaced()).textSelection(.enabled)
+                }
+            }
+            Text(document.summary).meta().fixedSize(horizontal: false, vertical: true)
+            Picker("内容", selection: $full) {
+                Text("GitHub 摘要").tag(false)
+                Text("完整 JSON").tag(true)
+            }.pickerStyle(.segmented).onChange(of: full) {
+                copied = nil
+                openingStatus = nil
+                includeSummary = false
+            }
+            if full {
+                Text("完整报告仅供私下排查，请勿粘贴到公开 Issue。").meta()
+            } else {
+                Toggle("在 GitHub 表单中预填下方摘要", isOn: $includeSummary)
+                    .onChange(of: includeSummary) { openingStatus = nil }
+                Text(includeSummary
+                    ? "打开时摘要会发给 GitHub，并可能保留在浏览器历史中。提交后公开可见。"
+                    : "打开空白反馈表单，不发送诊断数据。请补充复现步骤、预期和实际表现。")
+                    .meta().fixedSize(horizontal: false, vertical: true)
+            }
+            DiagnosticText(content: full ? document.text : document.feedback.markdown).id(full)
+                .clipShape(.rect(cornerRadius: HR.Radius.track))
+            if !full, let openingStatus {
+                Text(openingStatus).meta().fixedSize(horizontal: false, vertical: true)
+            }
+            if failed { Text("保存失败，请尝试其他位置。").foregroundStyle(.red) }
+            if let saved {
+                HStack {
                     Label("报告已保存", systemImage: "checkmark.circle.fill").foregroundStyle(scheme == .dark ? HR.Color.readyDark : HR.Color.readyLight)
                     Spacer()
                     Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }.secondaryButton()
-                    Button("完成", action: close).primaryButton().keyboardShortcut(.defaultAction)
-                } else {
-                    Button(copied == true ? "已复制" : copied == false ? "复制失败，重试" : "复制报告") {
-                        let board = NSPasteboard.general
-                        board.clearContents()
-                        copied = board.setString(document.text, forType: .string)
-                    }.secondaryButton()
-                    ShareLink(item: document, preview: SharePreview("热键路由诊断报告", image: Image(systemName: "doc.text"))) {
-                        Label("分享…", systemImage: "square.and.arrow.up")
-                    }.secondaryButton()
-                    Spacer()
-                    Button("取消", action: close).secondaryButton().keyboardShortcut(.cancelAction)
-                    Button("保存 JSON…") { failed = false; exporting = true }.primaryButton()
-                        .keyboardShortcut(.defaultAction)
                 }
             }
-        }.padding(HR.Space.page).frame(width: 600, height: 456)
+            HStack {
+                    Button(copied == true ? "已复制" : copied == false ? "复制失败，重试" : full ? "复制报告" : "复制摘要") {
+                        let board = NSPasteboard.general
+                        board.clearContents()
+                        copied = board.setString(full ? document.text : document.feedback.markdown, forType: .string)
+                    }.secondaryButton()
+                    if full {
+                        ShareLink(item: document, preview: SharePreview("热键路由诊断报告", image: Image(systemName: "doc.text"))) {
+                            Label("分享 JSON…", systemImage: "square.and.arrow.up")
+                        }.secondaryButton()
+                    }
+                    Spacer()
+                    Button("关闭", action: close).secondaryButton().keyboardShortcut(.cancelAction)
+                    if full {
+                        Button("保存 JSON…") { failed = false; exporting = true }.primaryButton()
+                    } else {
+                        Button(includeSummary ? "预填 GitHub 反馈" : "打开 GitHub 反馈") {
+                            guard let draft = document.feedback.draft(includeSummary: includeSummary),
+                                  NSWorkspace.shared.open(draft.url) else {
+                                openingStatus = "打开失败。请访问 github.com/hereiswink/hotkey-router/issues 手动反馈。"
+                                return
+                            }
+                            openingStatus = includeSummary && !draft.includesSummary
+                                ? "链接过长，已打开空白表单。请手动复制摘要。"
+                                : draft.includesSummary
+                                    ? "已打开浏览器，尚未提交。若摘要为空，请复制摘要后粘贴。"
+                                    : "已打开浏览器，尚未提交。请在 GitHub 确认并提交。"
+                        }.primaryButton().accessibilityHint("在浏览器中打开反馈表单，提交前可以修改")
+                    }
+            }
+        }.padding(HR.Space.page).frame(width: 640, height: 520)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: document.filename) { result in
             switch result {
@@ -376,7 +435,7 @@ struct DiagnosticPreview: View {
 
 // The preview is immutable. Let TextKit lay out the visible lines on demand.
 private struct DiagnosticText: NSViewRepresentable {
-    let document: DiagnosticDocument
+    let content: String
 
     func makeNSView(context: NSViewRepresentableContext<Self>) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
@@ -388,7 +447,7 @@ private struct DiagnosticText: NSViewRepresentable {
             text.textContainerInset = NSSize(width: 10, height: 10)
             text.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
             text.layoutManager?.allowsNonContiguousLayout = true
-            text.string = document.text
+            text.string = content
         }
         return scroll
     }
@@ -480,7 +539,7 @@ struct SettingsView: View {
                         ? "最近 \(RouteDiagnostics.retentionMinutes) 分钟，最多 \(RouteDiagnostics.capacity) 条事件和 \(RouteDiagnostics.routeCapacity) 次接管摘要。仅存本机内存，退出清除。不记录键值，不自动上传。"
                         : "仍可导出当前权限与服务状态。") {
                         Button { model.exportDiagnostics() } label: {
-                            Label("导出诊断报告", systemImage: "square.and.arrow.up")
+                            Label("诊断与反馈", systemImage: "square.and.arrow.up")
                         }.secondaryButton()
                     }
                     Divider().padding(.leading, 16)
@@ -526,7 +585,7 @@ struct SettingsView: View {
                 }
 
                 HStack {
-                    Text("关闭窗口后，热键路由仍在菜单栏运行。").meta()
+                    Text("关闭窗口后，程序坞图标会隐藏，热键路由仍在菜单栏运行。").meta()
                     Spacer()
                     Button("退出热键路由") { NSApp.terminate(nil) }.secondaryButton()
                 }

@@ -335,6 +335,16 @@ struct RouteDiagnostics {
         }
     }
 
+    func feedbackFailure(at now: TimeInterval) -> (Int, String)? {
+        guard enabled else { return nil }
+        let recent = attempts.suffix(3)
+        guard recent.count == 3, let last = recent.last,
+              recent.allSatisfy({ $0.started >= now - 120 && $0.route.result != .cancelled &&
+                  $0.route.result != .accepted && $0.route.failure != nil })
+        else { return nil }
+        return (last.route.attemptID, last.route.failure?.fingerprint ?? "other")
+    }
+
     mutating func newAttempt() -> Token? {
         guard enabled else { return nil }
         sequence += 1

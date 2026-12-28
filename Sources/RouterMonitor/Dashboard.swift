@@ -151,15 +151,16 @@ final class Dashboard {
     var other = false
     var status = ""
     var tracing = false
+    var feedbackPrompt = FeedbackPrompt()
     var traceCount = 0
     var recentStages: [String] = []
     var report: DiagnosticDocument?
     var diagnosticReport: () -> RouteDiagnostics.Report? = { nil }
     var configureTrace: (Bool) -> Void = { _ in }
 
-    func exportDiagnostics() {
+    func exportDiagnostics(notice: FeedbackPrompt.Kind? = nil) {
         guard report == nil else { return }
-        guard let snapshot = diagnosticReport(), let document = try? DiagnosticDocument(snapshot) else {
+        guard let snapshot = diagnosticReport(), let document = try? DiagnosticDocument(snapshot, notice: notice) else {
             error = "无法生成诊断报告，请重试。"
             return
         }
@@ -224,7 +225,9 @@ final class Dashboard {
     }
 
     func refreshApps() {
-        let urls = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleURL)
+        let urls = NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && $0.processIdentifier != getpid()
+        }.compactMap(\.bundleURL)
         Task {
             let list = await Task.detached(priority: .utility) { Installed.catalog(urls) }.value
             apps = list

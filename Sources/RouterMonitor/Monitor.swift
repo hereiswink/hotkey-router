@@ -101,7 +101,7 @@ private final class Trial {
 }
 
 @MainActor
-final class Monitor: NSObject, NSApplicationDelegate {
+final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let engine = try? Router(store: FileRuleStore.applicationSupport())
     lazy var dashboard = Dashboard(engine)
     lazy var windows = Windows(dashboard)
@@ -349,6 +349,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private func resetTrace(enabled: Bool) {
         postedPeer = nil
         trace.reset(at: traceTime, service: traceService(), enabled: enabled)
+        dashboard.feedbackPrompt.resetRouteHistory()
         dashboard.tracing = enabled
         dashboard.traceCount = 0
         dashboard.recentStages = []
@@ -392,6 +393,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
             return
         }
         dashboard.updates.start()
+        let menuBar = Self.mainMenu(target: self)
+        NSApp.mainMenu = menuBar
+        NSApp.windowsMenu = menuBar.items.last?.submenu
         // AppKit delivers local events only to this process. Nonactivating
         // panels (including the route chooser) must never handle these commands.
         shortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -541,10 +545,88 @@ final class Monitor: NSObject, NSApplicationDelegate {
         return menu
     }
 
+    static func mainMenu(target: AnyObject) -> NSMenu {
+        let bar = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu(title: "热键路由")
+        let settings = appMenu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = target
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "隐藏热键路由", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let hideOthers = appMenu.addItem(withTitle: "隐藏其他", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
+        appMenu.addItem(withTitle: "显示全部", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        let quit = appMenu.addItem(withTitle: "退出热键路由", action: #selector(quitRouter), keyEquivalent: "q")
+        quit.target = target
+        appItem.submenu = appMenu
+        bar.addItem(appItem)
+
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        bar.addItem(editItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "窗口")
+        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "缩放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(withTitle: "前置全部窗口", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
+        windowItem.submenu = windowMenu
+        bar.addItem(windowItem)
+
+        return bar
+    }
+
+    static func dockMenu(paused: Bool, target: AnyObject) -> NSMenu {
+        let menu = NSMenu()
+        let service = menu.addItem(withTitle: paused ? "恢复服务" : "暂停服务",
+                                   action: #selector(toggle), keyEquivalent: "")
+        service.target = target
+        service.image = NSImage(systemSymbolName: paused ? "play.circle" : "pause.circle",
+                                accessibilityDescription: nil)
+        let settings = menu.addItem(withTitle: "设置…", action: #selector(openSettings), keyEquivalent: "")
+        settings.target = target
+        settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        return menu
+    }
+
     @objc private func openPanel(_ sender: NSMenuItem) {
         windows.show(on: sender.representedObject as? NSScreen)
     }
+    @objc private func openSettings() {
+        dashboard.screen = .settings
+        if !dashboard.visible || windows.manager?.isMiniaturized == true || !NSApp.isActive {
+            windows.show()
+        }
+    }
     @objc private func quitRouter() { NSApp.terminate(nil) }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(openSettings) {
+            return NSApp.modalWindow == nil && windows.manager?.attachedSheet == nil
+        }
+        return true
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        Self.dockMenu(paused: paused, target: self)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         windows.show()
@@ -1225,8 +1307,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
         else if menu.partial || menu.generation == 0 { status = "部分读取" }
         else { status = "只读观察中" }
         if now >= nextUI {
+            let service = traceService()
+            dashboard.feedbackPrompt.update(service: service, listenerDegraded: failures.degraded,
+                failure: trace.feedbackFailure(at: traceTime), at: Date(), defaults: .standard)
             if dashboard.tracing {
-                trace.update(traceService(), at: traceTime)
+                trace.update(service, at: traceTime)
                 if dashboard.traceCount != trace.count { dashboard.traceCount = trace.count }
                 let recent = dashboard.visible && dashboard.screen == .settings ? trace.recentStages : []
                 if dashboard.recentStages != recent { dashboard.recentStages = recent }
@@ -1244,7 +1329,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             live?.showHints = dashboard.hints
         }
         // Expire the choice on the existing status tick, without a separate timer.
-        let mark = MenuMark(paused: paused, blocked: live?.isBlocked == true, authorized: ax && listen,
+        let mark = MenuMark(paused: paused, blocked: live?.isBlocked == true || dashboard.feedbackPrompt.notice != nil, authorized: ax && listen,
                             choice: live?.menuChoice, now: now)
         if icon != mark {
             icon = mark
