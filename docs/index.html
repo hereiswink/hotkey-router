@@ -499,10 +499,81 @@
       gap: 12px;
     }
 
-    @media (max-width: 920px) {
-      .hero-grid, .grid-3, .grid-2 { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-      .cta-box { padding: 34px 26px; }
+    html { scroll-padding-top: 88px }
+    .wrap { max-width: 1184px }
+    .hero { padding: clamp(44px,5vw,82px) 0 }
+    .hero::before { left: 72%; top: 0; height:100%; background:radial-gradient(ellipse,#7565ff2b,transparent 70%) }
+    .hero-grid { grid-template-columns: .91fr 1.09fr; gap: 4vw }
+    .hero-grid > *, .overview > * { min-width:0 }
+    .eyebrow::before { content:""; width:7px; height:7px; background:#17ad9d; border-radius:50% }
+    .hero h1 { font-size:clamp(44px,5.1vw,70px); line-height:1.15; letter-spacing:-.045em }
+    .hero-sub { line-height:1.85; max-width:23em; margin:22px 0 30px }
+    .hero-meta, .kbtn small { color:var(--text-2) }
+    .demo-shell { box-shadow:0 24px 60px -18px #29256038,0 3px 10px #25254a0a }
+    .demo-result { min-height:60px }
+    .trigger-bar .key { background:white }
+    .tab-btn { min-width:80px }
+    .card-icon { color:var(--accent-ink) }
+    #features { background:var(--surface) }
+    .overview { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; margin-bottom:42px }
+    .overview img { width:100%; height:auto; border-radius:22px; order:2 }
+    .overview .sec-head { margin:0 }
+    .sec-title,.cta-box h2 { text-wrap:balance }
+    .card p,.hero-sub,.sec-desc { text-wrap:pretty }
+    .grid-3 .card { box-shadow:none; border-radius:18px }
+    .cta-box { flex-wrap:wrap; gap:24px }
+    :focus-visible { outline:3px solid var(--accent-ink); outline-offset:3px }
+    @media(max-width:1050px) {
+      .grid-3 { grid-template-columns:repeat(2,1fr) }
+      .hero-grid { gap:26px }
+      .demo-body { padding:14px }
+    }
+    @media(max-width:920px) {
+      .hero-grid { grid-template-columns:100%; gap:36px; max-width:660px }
+      .hero-grid > div:first-child { text-align:center }
+      .hero-sub { margin:16px auto 22px }
+      .hero-actions,.hero-meta { justify-content:center }
+      .nav-links { display:none }
+      .cta-box { padding:32px 24px }
+      .grid-2 { grid-template-columns:1fr }
+      section { padding:48px 0 }
+      .hero h1 { font-size:clamp(34px,9.8vw,56px) }
+    }
+    @media(max-width:660px) {
+      .wrap { padding-inline:16px }
+      .overview,.grid-3 { grid-template-columns:100%; gap:16px }
+      .overview { margin-bottom:20px }
+      .hero { padding:36px 0 42px }
+      .hero-sub { font-size:15px; line-height:1.7 }
+      .hero-meta { font-size:12px; margin-top:12px }
+      .hero-actions { gap:8px }
+      .btn-lg { font-size:14px; padding-inline:16px; height:46px }
+      .nav-cta { gap:6px }
+      .nav-cta .btn-primary { padding-inline:12px }
+      .demo-shell { border-radius:18px }
+      .demo-body,.picker-panel { padding:10px }
+      .tab-btn { padding:8px; min-width:54px }
+      .trigger-bar { display:grid; grid-template-columns:100%; gap:10px; padding:12px }
+      .trigger-bar > div { display:flex; gap:8px; justify-content:space-between; align-items:center }
+      #prefHint { text-align:right }
+      .trigger-bar button { height:44px!important }
+      .app-switcher button,.picker-panel .btn { min-height:38px }
+      .picker-row { padding:9px 7px; gap:6px }
+      .row-left { gap:6px }
+      .row-icon { display:none }
+      .kbtn { padding:6px; min-width:46px }
+      .demo-menubar { padding-inline:12px }
+      .sec-title { font-size:28px }
+      .foot-inner { justify-content:center; text-align:center }
+    }
+    @media(max-width:370px) {
+      .picker-row { flex-direction:column; align-items:stretch }
+      .row-icon { display:grid }
+      .kbtn { flex:1 }
+      .brand { gap:5px; font-size:16px }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      * { transition:none!important; scroll-behavior:auto!important }
     }
   </style>
 </head>
@@ -540,27 +611,21 @@
 
   <main>
     <!-- HERO + LIVE INTERACTIVE DEMO -->
-    <section class="hero" id="demo">
+    <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <div class="eyebrow">✦ 26.2.12（构建 129）开源公测版 · 新增快捷键实验室</div>
-          <h1>同一个快捷键<br/>在当前应用里<br/><span>由你决定给谁用</span></h1>
-          <p class="hero-sub">
-            在代码编辑器里按 <strong>⇧ + ⌘ + A</strong> 想找操作，却被全局截图抢走？热键路由不强迫你改键，而是按当前前台应用精准分流——选前台命令时，全局动作整段不触发。
-          </p>
+          <div class="eyebrow">开源公测版　26.2.12</div>
+          <h1>同一个快捷键，<br/><span>按应用分流。</span></h1>
+          <p class="hero-sub">按下 <strong>⇧ ⌘ A</strong>，是查找命令，还是截屏？<br/>热键路由让你当场选择，也能为每个 Mac 应用记住不同的偏好。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="https://github.com/hereiswink/hotkey-router/releases" target="_blank" rel="noopener">前往 GitHub Releases 下载</a>
-            <a class="btn btn-lg" href="#install">查看安装与权限说明</a>
+            <a class="btn btn-primary btn-lg" href="https://github.com/hereiswink/hotkey-router/releases" target="_blank" rel="noopener">下载 macOS 版</a>
+            <a class="btn btn-lg" href="#install">安装说明</a>
           </div>
-          <div class="hero-meta">
-            <span>• Apple 芯片 Mac (macOS 14+)</span>
-            <span>• 纯本地离线</span>
-            <span>• GitHub Releases 下载</span>
-          </div>
+          <div class="hero-meta">Apple 芯片　·　macOS 14+　·　MIT 开源</div>
         </div>
 
         <!-- LIVE SIMULATOR -->
-        <div class="demo-shell" aria-label="交互式冲突选择器体验">
+        <div class="demo-shell" id="demo" aria-label="交互式冲突选择器体验">
           <div class="demo-menubar">
             <div class="demo-dots">
               <i style="background:#FF5F56"></i><i style="background:#FFBD2E"></i><i style="background:#27C93F"></i>
@@ -581,16 +646,16 @@
           <div class="demo-body">
             <div class="app-switcher">
               <div class="tabs" role="tablist">
-                <button class="tab-btn active" id="tabIde" type="button" onclick="switchApp('ide')">当前前台：代码编辑器</button>
-                <button class="tab-btn" id="tabFinder" type="button" onclick="switchApp('finder')">切到：访达</button>
+                <button class="tab-btn active" id="tabIde" type="button" onclick="switchApp('ide')">代码编辑器</button>
+                <button class="tab-btn" id="tabFinder" type="button" onclick="switchApp('finder')">访达</button>
               </div>
               <button class="btn" style="height:32px;padding:0 10px;font-size:12px;" type="button" onclick="resetDemo()">重置记忆</button>
             </div>
 
             <div class="trigger-bar">
               <div>
-                <div style="font-size:13px;font-weight:700;">在线试玩：点击模拟按下组合键</div>
-                <div id="prefHint" style="font-size:12px;color:var(--text-2);margin-top:2px;">当前应用策略：每次询问</div>
+                <div style="font-size:13px;font-weight:700;">在线试玩 · 仅模拟</div>
+                <div id="prefHint" style="font-size:12px;color:var(--text-2);margin-top:2px;">每次询问</div>
               </div>
               <button class="btn btn-primary" style="height:36px;padding:0 14px;" type="button" onclick="triggerHotkey()">
                 模拟按下 <span class="chord"><span class="key" style="color:#14151D">⇧</span><span class="plus" style="color:#DDD">+</span><span class="key" style="color:#14151D">⌘</span><span class="plus" style="color:#DDD">+</span><span class="key" style="color:#14151D">A</span></span>
@@ -599,7 +664,7 @@
 
             <div id="pickerPanel" class="picker-panel">
               <div style="display:flex;align-items:center;justify-content:space-between;">
-                <strong style="font-size:14px;">选择应用（示例预览 · 不会影响真实系统）</strong>
+                <strong style="font-size:14px;">选择响应的应用</strong>
                 <span class="chord"><span class="key">⇧</span><span class="plus">+</span><span class="key">⌘</span><span class="plus">+</span><span class="key">A</span></span>
               </div>
 
@@ -632,13 +697,13 @@
               </div>
 
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--text-3);">
-                <span>可点击按钮或直接按键盘 1 / 2 / Esc 体验</span>
+                <span>按 1 或 2 选择</span>
                 <button class="btn" style="height:26px;padding:0 10px;font-size:11.5px;" type="button" onclick="choose('cancel', false)">Esc 取消</button>
               </div>
             </div>
 
-            <div id="demoResult" class="demo-result">
-              <span>点击上方按钮体验「按应用记住」，再切换到「访达」验证记忆边界。</span>
+            <div id="demoResult" role="status" class="demo-result">
+              <span>试试「执行并记住」，再切换应用，看看同一个快捷键会怎样响应。</span>
             </div>
           </div>
         </div>
@@ -648,44 +713,44 @@
     <!-- CORE FEATURES -->
     <section id="features">
       <div class="wrap">
-        <div style="margin-bottom:44px;border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow-card);background:var(--surface);">
-          <img src="hero-banner.png" alt="热键路由：单个快捷键分流为前台应用与外部全局双分支" style="display:block;width:100%;height:auto;max-height:420px;object-fit:cover;" onerror="this.parentElement.style.display='none'" />
-        </div>
-        <div class="sec-head">
+        <div class="overview">
+          <img src="hero-banner.png" loading="lazy" alt="" width="1600" height="900"/>
+          <div class="sec-head">
           <div class="sec-kicker">Core Capabilities</div>
-          <h2 class="sec-title">既解决冲突，也帮你看清电脑里的每一组快捷键</h2>
-          <p class="sec-desc">从自然发现、无倒计时双向选择，到冲突体检与 30 秒实验室，围绕真实桌面工作流克制打磨。</p>
+          <h2 class="sec-title">找出冲突，选好去向</h2>
+          <p class="sec-desc">先体检已有快捷键，再用实验室测试实际响应。遇到冲突时，可以只选一次，也可以为当前应用记住选择。</p>
         </div>
 
+        </div>
         <div class="grid-3">
           <article class="card">
-            <div class="card-icon">🔀</div>
-            <h3>按应用分流，真阻断不误触</h3>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h5c5 0 4-7 10-7m-3-3 3 3-3 3M9 12c5 0 4 7 10 7m-3-3 3 3-3 3"/></svg></div>
+            <h3>按应用记住选择</h3>
             <p>确认冲突后再按同一组合键，单按 1/2 仅本次执行，⌘+数字仅对当前前台应用记住。选本地命令时，全局动作整段不会触发。</p>
           </article>
           <article class="card">
-            <div class="card-icon">🔬</div>
-            <h3>快捷键实验室（构建 129 新增）</h3>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg></div>
+            <h3>快捷键实验室</h3>
             <p>点一次检测，切到目标应用在 30 秒内按任意组合键，回首页立即看到前台菜单与全局通知的真实去向，结果仅存内存随时清除。</p>
           </article>
           <article class="card">
-            <div class="card-icon">🩺</div>
-            <h3>首页冲突预判体检</h3>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></div>
+            <h3>快捷键体检</h3>
             <p>本地扫描运行中应用的可读菜单、macOS 自定义菜单快捷键与系统绑定，提前发现多修饰键同键项，预判绝不改写规则。</p>
           </article>
           <article class="card">
-            <div class="card-icon">F1</div>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3zM7 10h.1m5 0h.1m5 0h.1M8 15h8"/></svg></div>
             <h3>功能键 F1–F12 分层对照</h3>
             <p>点按顶行 F1 至 F12 一键筛选，清晰分层展示硬件映射、系统绑定与当前应用命令，排查媒体键与 IDE 调试键冲突更省心。</p>
           </article>
           <article class="card">
-            <div class="card-icon">⚡</div>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h16v12H2zM6 20h8m-4-4v4m11-12v11h-4"/></svg></div>
             <h3>菜单栏轻反馈与多屏跟随</h3>
             <p>手动确认时分叉图标短暂亮蓝（前台）或亮紫（外部）；选择器和核对提示自动跟随当前前台窗口所在屏幕，副屏也能顺手操作。</p>
           </article>
           <article class="card">
-            <div class="card-icon">📋</div>
-            <h3>可核查的路由记录与脱敏诊断</h3>
+            <div class="card-icon"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h3"/></svg></div>
+            <h3>路由记录与诊断</h3>
             <p>按日期分组记录每次手动/自动派发，支持筛选与一键撤回偏好；遇到边界情况可预览并导出脱敏 JSON 诊断报告，绝不自动上传。</p>
           </article>
         </div>
@@ -697,13 +762,13 @@
       <div class="wrap">
         <div class="sec-head">
           <div class="sec-kicker">Privacy & Honest Scope</div>
-          <h2 class="sec-title">透明的权限用途，诚实的支持边界</h2>
-          <p class="sec-desc">快捷键工具涉及系统底层输入，我们把数据边界、安全兜底与当前限制全部摊开在桌面。</p>
+          <h2 class="sec-title">权限与隐私</h2>
+          <p class="sec-desc">在本机识别快捷键。你可以先用只读模式检查冲突，再决定是否开启自动路由。</p>
         </div>
 
         <div class="grid-2" style="margin-bottom:20px;">
           <div class="card">
-            <h3>🔒 严格的数据与隐私底线</h3>
+            <h3>严格的数据与隐私底线</h3>
             <p style="margin-top:8px;">
               • <strong>100% 本地离线运行</strong>，无云端账号，不上传任何使用记录。<br/>
               • <strong>不需要屏幕录制权限</strong>（仅需「辅助功能」读取菜单并执行命令，「输入监控」识别组合键）。<br/>
@@ -712,7 +777,7 @@
             </p>
           </div>
           <div class="card">
-            <h3>🧭 当前开源公测版适用范围</h3>
+            <h3>当前开源公测版适用范围</h3>
             <p style="margin-top:8px;">
               • <strong>适用场景</strong>：① 前台应用存在唯一可读菜单命令 + 外部应用存在可核验的全局热键通知；② 系统双输入源（60/61）切换冲突。<br/>
               • <strong>保守放行原则</strong>：若动作隐藏在编辑器内部（不在菜单中）或归属无法核验，应用会静默放行，绝不盲目吞键或乱补发。<br/>
@@ -734,10 +799,10 @@
       <div class="wrap">
         <div class="cta-box">
           <div>
-            <h2>保留你的肌肉记忆，把快捷键交还给自己</h2>
+            <h2>继续用你熟悉的快捷键</h2>
             <p>下载热键路由 26.2.12 开源公测版。先在只读模式里体验预览与冲突体检，确认顺手再开启自动路由。</p>
           </div>
-          <a class="btn btn-lg cta-white" href="https://github.com/hereiswink/hotkey-router/releases" target="_blank" rel="noopener">前往 GitHub Releases 下载 DMG →</a>
+          <a class="btn btn-lg cta-white" href="https://github.com/hereiswink/hotkey-router/releases" target="_blank" rel="noopener">下载公测版 →</a>
         </div>
       </div>
     </section>
@@ -803,9 +868,9 @@
       const pref = state.prefs[state.app];
       const name = appMeta[state.app].name;
       const map = {
-        ask: `当前应用（${name}）策略：每次询问`,
-        fg: `当前应用（${name}）策略：已记住「始终用 ${name}」`,
-        ext: `当前应用（${name}）策略：已记住「始终用全局截图工具」`
+        ask: `每次询问`,
+        fg: `已记住「始终用 ${name}」`,
+        ext: `已记住「始终用全局截图工具」`
       };
       document.getElementById('prefHint').textContent = map[pref];
     }
@@ -859,7 +924,7 @@
       if (target === 'fg') {
         setResult(
           remember
-            ? `✓ 已执行「${info.name}」并记住！以后仅在「${info.name}」里自动走此分支，切到「访达」不受影响。`
+            ? `已为「${info.name}」记住这个选择。其他应用的偏好保持不变。`
             : `✓ 仅本次执行「${info.name}」（全局截图整段未触发，下次仍会询问）。`,
           true
         );
