@@ -76,6 +76,8 @@
 
 ## 安装与首次打开
 
+> **26.2.11 和 26.2.12 用户请注意**：这两版内置的更新地址将停用。请在[发布页](https://github.com/hereiswink/hotkey-router/releases)查看新版本。高于 26.2.12 的版本发布后，下载并校验 DMG，退出应用后原位替换一次。重新安装同版本无法切换更新地址。
+
 > **系统要求**：Apple 芯片（M 系列）Mac，macOS 14 或更高版本。
 
 1. 前往 [**Releases 页面**](https://github.com/hereiswink/hotkey-router/releases) 下载最新 `.dmg` 安装包。
@@ -149,7 +151,7 @@ sh Scripts/build-monitor.sh
 <details>
 <summary><strong>在哪里下载公测版和检查更新？</strong></summary>
 
-在 [Releases](https://github.com/hereiswink/hotkey-router/releases) 选择最新公测版，下载 Assets 中的 DMG 和同名 SHA-256 校验文件。26.2.11 起可在「设置 → 软件更新」检查更新。旧版内置地址会继续提供同一份[签名更新清单](appcast.xml)。
+在 [Releases](https://github.com/hereiswink/hotkey-router/releases) 选择最新公测版，下载 Assets 中的 DMG 和同名 SHA-256 校验文件。新版本使用本仓库的[签名更新清单](appcast.xml)。
 
 </details>
 

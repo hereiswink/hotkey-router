@@ -77,6 +77,8 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 ## Installation
 
+> **Using 26.2.11 or 26.2.12?** The update feed built into these versions is being retired. Check [Releases](https://github.com/hereiswink/hotkey-router/releases) for a version newer than 26.2.12. When available, download and verify its DMG, quit the app, and replace it in Applications. Reinstalling the same version keeps the old feed.
+
 > **Requirements**: Apple Silicon Mac, macOS 14 or later. *(Note: The current app UI is in Simplified Chinese.)*
 
 1. Download the latest `.dmg` from the [**Releases page**](https://github.com/hereiswink/hotkey-router/releases).
@@ -150,7 +152,7 @@ You can test any chord in **Shortcut Lab (`快捷键实验室`)**: start a check
 <details>
 <summary><strong>Where can I download the beta and check for updates?</strong></summary>
 
-Open [Releases](https://github.com/hereiswink/hotkey-router/releases) and download the DMG and matching SHA-256 file under Assets. From 26.2.11, use Settings → Software Update. Earlier feed URLs continue to serve the same [signed appcast](appcast.xml).
+Open [Releases](https://github.com/hereiswink/hotkey-router/releases) and download the DMG and matching SHA-256 file under Assets. Future releases will use this repository’s [signed appcast](appcast.xml).
 
 </details>
 
