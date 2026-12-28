@@ -5,24 +5,20 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>热键路由</title>
         <sparkle:bundleIdentifier>local.hotkeyrouter.independent</sparkle:bundleIdentifier>
         <item>
-            <title>26.2.12</title>
-            <pubDate>Mon, 28 Dec 2026 07:25:41 +0800</pubDate>
-            <sparkle:version>129</sparkle:version>
-            <sparkle:shortVersionString>26.2.12</sparkle:shortVersionString>
+            <title>26.2.13</title>
+            <pubDate>Mon, 28 Dec 2026 13:55:25 +0800</pubDate>
+            <sparkle:version>130</sparkle:version>
+            <sparkle:shortVersionString>26.2.13</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description><![CDATA[<h2>热键路由 26.2.12 · 构建 129</h2>
-<ul>
-<li>首页新增快捷键实验室。点「检测一次」，用鼠标切到目标应用，按下组合键后返回查看。按键仍会正常执行。</li>
-<li>修饰键迟迟未松开时取消本次选择。自动路由一分钟内连续中断三次，本次运行会退回只读。</li>
-<li>诊断报告按只读、自动路由和体检分别统计输入排队延迟。</li>
-</ul>
-<p>适用于 Apple 芯片、macOS 14 及以上。本地签名试用版，未经 Apple 公证，部分 Mac 可能阻止首次打开。</p>
+            <description><![CDATA[<h2>热键路由 26.2.13 · 构建 130</h2>
+<ul><li>主窗口打开时显示 Dock 图标，右键可暂停、恢复或打开设置。关闭窗口后菜单栏服务继续运行。</li><li>「诊断与反馈」可预览问题指纹。可选预填 GitHub 摘要，默认关闭。请勿公开完整 JSON。</li><li>后续更新使用 hotkey-router 签名清单。</li></ul>
+<p>适用于 Apple 芯片、macOS 14 及以上。本地签名试用版，未经 Apple 公证，macOS 可能阻止首次打开。</p>
 ]]></description>
-            <enclosure url="https://github.com/hereiswink/hotkey-router/releases/download/v26.2.12/HotkeyRouter-26.2.12-macOS-arm64.dmg" length="3646956" type="application/octet-stream" sparkle:edSignature="AHkUe8+O+bZLLIWdWK9OdKG3PxhKEcHPRzr97/dfwT68zC10y2ar+E/aGISsLipXjcWebQBdoJsDXt2S6L3xAg=="></enclosure>
+            <enclosure url="https://github.com/hereiswink/hotkey-router/releases/download/v26.2.13/HotkeyRouter-26.2.13-macOS-arm64.dmg" length="3651956" type="application/octet-stream" sparkle:edSignature="Wj9K0gNpH8YGA7iuyE9Kc1tyxfMypJ6lVlJQGfU4omXAeAWlThFsP2oUeDsUa+B5MR1yUYyfUl6RGnlcSt+MCg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 0jRs3bKdDaHelJhBmlSjHFM+M3HV3OBhRnD0o6zQsuQnhwMDw780xPkkIBezU/vCnh7EfazU9PISQM20HbixCQ==
-length: 1872
+edSignature: BUDabDXdjapUdm79t8qwxosweUKZirV2+pmCP84kdK+Bhsr35A6aImMIJFNQU/z6GSZIEGV++7rOHuQqo1Z6BA==
+length: 1804
 -->
