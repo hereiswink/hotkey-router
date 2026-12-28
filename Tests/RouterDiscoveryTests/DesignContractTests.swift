@@ -478,3 +478,21 @@ import RouterDesign
         #expect(dock.items.allSatisfy { $0.target === target && $0.action != nil })
     }
 }
+
+@Test @MainActor func managerRechecksPlacementAfterOrdering() async throws {
+    _ = NSApplication.shared
+    let windows = Windows(Dashboard(nil))
+    windows.applyActivationPolicy = { _ in true }
+    let target = try #require(NSScreen.screens.last)
+    windows.show(on: target)
+    let window = try #require(windows.manager)
+    defer { window.close() }
+    let expected = window.frame
+    // Simulate AppKit restoring a previous position during activation.
+    window.setFrameOrigin(CGPoint(x: target.visibleFrame.minX - 100, y: expected.minY))
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+    #expect(window.screen == target)
+    #expect(window.frame == expected)
+}

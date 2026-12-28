@@ -98,3 +98,56 @@ import Testing
         print("10k synthetic P95 (ns): ordinary \(plainTimes.sorted()[9499]), layout + dictionary \(lookupTimes.sorted()[9499])")
     }
 }
+
+@Test @MainActor func sharedMacMenusDoNotCreatePhantomConflicts() throws {
+    let model = Dashboard(nil)
+    let force = try #require(Keys.make(53, [.command, .option], "qa"))
+    let quit = Command(force, title: "强制退出…")
+    let other = Command(force, title: "Force Quit…")
+    model.running = ["A", "B"]
+    model.catalogs["A"] = MenuResult(commands: [quit], available: true)
+    model.catalogs["B"] = MenuResult(commands: [other], available: true)
+    model.systems = [SystemBinding(id: 999, shortcut: force)]
+    #expect(model.candidates.isEmpty)
+    #expect(model.prediction(quit, in: "A", using: model.forecast) == nil)
+    #expect(model.catalogs["A"]?.commands == [quit])
+
+    let custom = Command(force, title: "停止调试")
+    model.catalogs["B"] = MenuResult(commands: [custom], available: true)
+    #expect(model.candidates.map(\.app) == ["B"])
+    model.systems = []
+    #expect(model.candidates.map(\.other) == ["macOS 菜单"])
+    model.customKeys = ["B": [force]]
+    #expect(model.prediction(quit, in: "A", using: model.forecast)?.contains("自定义菜单") == true)
+    #expect(model.book.rules.isEmpty)
+}
+
+@Test @MainActor func systemMenuOriginIsScopedToTheAction() throws {
+    let model = Dashboard(nil)
+    let key = try #require(Keys.make(0, [.control, .shift], "qa"))
+    let system = Command(key, title: "系统操作")
+    let app = Command(key, title: "应用操作")
+    model.running = ["A"]
+    model.catalogs["A"] = MenuResult(commands: [system, app], appleMenu: [key: [system.title]], available: true)
+    model.systems = [SystemBinding(id: 60, shortcut: key)]
+    #expect(model.candidates.map(\.command) == [app])
+    #expect(model.candidates.first?.other == "切换输入源")
+    #expect(model.catalogs["A"]?.commands.count == 2)
+    #expect(!Command(key, title: "强制退出").isStandardMacAction)
+}
+
+@Test func commonMacActionsRequireMatchingShortcutAndTitle() throws {
+    let cases: [(UInt16, Set<Shortcut.Modifier>, String)] = [
+        (53, [.command, .option, .shift], "强制退出 Safari"),
+        (12, [.command, .control], "锁定屏幕"),
+        (12, [.command, .shift], "Log Out User…"),
+        (4, [.command, .option], "Hide Others"),
+        (3, [.command, .control], "退出全屏幕"),
+        (49, [.command, .control], "Emoji & Symbols")
+    ]
+    for (code, modifiers, title) in cases {
+        let key = try #require(Keys.make(code, modifiers, "qa"))
+        #expect(Command(key, title: title).isStandardMacAction)
+        #expect(!Command(key, title: "自定义命令").isStandardMacAction)
+    }
+}

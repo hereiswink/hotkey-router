@@ -371,10 +371,8 @@ final class Dashboard {
         }
         return possible.count == 1 ? ("已有规则",possible.first) : ("当前热键",nil)
     }
-    func conflict(_ key: Shortcut) -> String? {
-        let hits = systems.filter { $0.shortcut == key }
-        if !hits.isEmpty { return hits.map(\.label).joined(separator: " / ") }
-        let owners = Set(book.rules.filter { !$0.binding.external.observationOnly }.compactMap { $0.binding.key.shortcut == key ? $0.binding.external.ownerBundle : nil })
+    func knownReceiver(_ key: Shortcut, excluding app: String) -> String? {
+        let owners = Set(book.rules.filter { $0.enabled && !$0.binding.external.observationOnly }.compactMap { $0.binding.key.shortcut == key ? $0.binding.external.ownerBundle : nil }).subtracting([app])
         return owners.isEmpty ? nil : owners.sorted().map { name($0) }.joined(separator: " / ")
     }
     var forecast: ShortcutForecast {
@@ -383,9 +381,20 @@ final class Dashboard {
 
     func prediction(_ command: Command, in id: String, using forecast: ShortcutForecast) -> String? {
         var matches = [String]()
-        if let known = conflict(command.shortcut) { matches.append(known) }
+        if let known = knownReceiver(command.shortcut, excluding: id) { matches.append(known) }
+        // Shared system actions are not independent commands of every running app.
+        // A real receiver or explicit custom shortcut still counts as evidence.
+        let standard = catalogs[id]?.isSystemMenu(command) ?? command.isStandardMacAction
+        if !standard {
+            let hits = systems.filter { $0.shortcut == command.shortcut }
+            if !hits.isEmpty {
+                matches.append(hits.map(\.label).joined(separator: " / "))
+            } else if forecast.appleKeys.contains(command.shortcut) {
+                matches.append("macOS 菜单")
+            }
+        }
         let custom = forecast.peers(for:command.shortcut,excluding:id)
-        let shared = forecast.menuPeers(for:command,excluding:id)
+        let shared = standard ? [] : forecast.menuPeers(for:command,excluding:id)
         if !custom.isEmpty { matches.append("自定义菜单 · " + custom.map { name($0) }.joined(separator:" / ")) }
         if !shared.isEmpty { matches.append("菜单同键 · " + shared.map { name($0) }.joined(separator:" / ")) }
         return matches.isEmpty ? nil : matches.joined(separator:" · ")

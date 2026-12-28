@@ -99,6 +99,13 @@ struct Layout: Sendable {
 struct MenuResult: Sendable {
     var commands: [Command] = []
     var disabled: [Command] = []
+    // Forecast metadata only. Keep the full command list for dispatch revalidation.
+    var appleMenu: [Shortcut: Set<String>] = [:]
+
+    func isSystemMenu(_ command: Command) -> Bool {
+        appleMenu[command.shortcut]?.contains(command.title) == true || command.isStandardMacAction
+    }
+
     var partial = false
     var available = false
     var generation: UInt64 = 0
@@ -191,11 +198,11 @@ actor MenuReader {
         let fields = [kAXChildrenAttribute, kAXMenuItemCmdModifiersAttribute,
                       kAXMenuItemCmdVirtualKeyAttribute, kAXMenuItemCmdCharAttribute,
                       kAXEnabledAttribute] as CFArray
-        var stack = [(menu, 0)]
+        var stack = [(menu, 0, false)]
         var inspected = 0
         let deadline = ContinuousClock.now + .seconds(3)
         // Depth first in menu order. Never read window titles or editor contents.
-        while let (item, depth) = stack.popLast() {
+        while let (item, depth, inAppleMenu) = stack.popLast() {
             if Task.isCancelled { return MenuResult(partial: true) }
             if ContinuousClock.now > deadline || inspected >= 2200 {
                 result.partial = true
@@ -210,8 +217,15 @@ actor MenuReader {
             }
             if let children = values[0] as? [AnyObject], !children.isEmpty {
                 if depth >= 12 { result.partial = true; continue }
-                for child in children.reversed() where CFGetTypeID(child) == AXUIElementGetTypeID() {
-                    stack.append((child as! AXUIElement, depth + 1))
+                for (index, child) in children.enumerated().reversed() where CFGetTypeID(child) == AXUIElementGetTypeID() {
+                    let element = child as! AXUIElement
+                    var apple = inAppleMenu
+                    if depth == 0, index == 0, selecting == nil {
+                        // Some applications omit the Apple menu. Position alone is insufficient.
+                        let title = get(element, kAXTitleAttribute) as? String ?? ""
+                        apple = ["Apple", "", "苹果", "蘋果"].contains(title)
+                    }
+                    stack.append((element, depth + 1, apple))
                 }
             }
             guard let rawMods = values[1] as? NSNumber,
@@ -233,6 +247,7 @@ actor MenuReader {
             let command = Command(key, title: unnamed ? "" : title,
                                   opaqueID: identifier?.trimmingCharacters(in: .whitespacesAndNewlines))
             if !enabled { result.disabled.append(command); continue }
+            if inAppleMenu { result.appleMenu[key, default: []].insert(command.title) }
             result.commands.append(command)
             if command == selecting { pressable = item }
         }

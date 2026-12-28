@@ -77,6 +77,8 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 ## Installation
 
+**26.2.14 · Build 131** reduces false conflicts for shared macOS actions such as Force Quit and rechecks the clicked display after window activation.
+
 **26.2.13 · Build 130** shows a Dock icon while the main window is open. Right-click to pause, resume or open settings. Closing the window keeps the menu bar service running. Diagnostic feedback opens a GitHub form. If you opt in to prefilling the summary, the link sends it to GitHub and may remain in browser history. Review before posting publicly. Keep the full JSON private.
 
 > **Using 26.2.11 or 26.2.12?** Download 26.2.13 or later from [Releases](https://github.com/hereiswink/hotkey-router/releases), verify the DMG, quit the old app and replace it in Applications.

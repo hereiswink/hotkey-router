@@ -48,10 +48,40 @@ actor WindowEvents {
     }
 }
 
+extension Command {
+    // AX may flatten the Apple menu. Require both a standard chord and its
+    // action, so an app-specific command on the same keys remains visible.
+    var isStandardMacAction: Bool {
+        let key = shortcut
+        guard key.area == .main, key.modifiers.contains(.command), key.modifiers.count >= 2 else { return false }
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: ".…")))
+            .lowercased()
+        switch key.code {
+        case 53 where key.modifiers == [.option, .command] || key.modifiers == [.option, .command, .shift]:
+            return name.isEmpty || name == "force quit" || name.hasPrefix("force quit ") ||
+                name.hasPrefix("强制退出") || name.hasPrefix("強制結束") || name.hasPrefix("強制終了")
+        case 12 where key.modifiers == [.control, .command]:
+            return ["lock screen", "锁定屏幕", "鎖定螢幕", "锁屏"].contains(name)
+        case 12 where key.modifiers == [.shift, .command] || key.modifiers == [.shift, .option, .command]:
+            return name == "log out" || name.hasPrefix("log out ") || name.hasPrefix("退出登录") ||
+                name.hasPrefix("注销") || name.hasPrefix("登出")
+        case 4 where key.modifiers == [.option, .command]:
+            return ["hide others", "隐藏其他", "隐藏其他应用", "隱藏其他"].contains(name)
+        case 3 where key.modifiers == [.control, .command]:
+            return ["enter full screen", "exit full screen", "toggle full screen", "进入全屏幕", "退出全屏幕",
+                    "进入全屏", "退出全屏", "進入全螢幕", "離開全螢幕"].contains(name)
+        case 49 where key.modifiers == [.control, .command]:
+            return ["emoji & symbols", "emoji and symbols", "表情与符号", "表情和符号", "表情符號與特殊符號"].contains(name)
+        default: return false
+        }
+    }
+}
+
 // The index stores only local menu equivalents. It never participates in
 // attribution, suppression, or delivery. Unsupported encodings are skipped.
 struct ShortcutForecast {
     private(set) var owners: [Shortcut:Set<String>] = [:]
+    private(set) var appleKeys = Set<Shortcut>()
     private var menus: [Shortcut:[String:Set<String>]] = [:]
 
     static func parse(_ value: String, layout: Layout) -> Shortcut? {
@@ -76,7 +106,12 @@ struct ShortcutForecast {
         // Shared single-modifier menu shortcuts are ubiquitous. Suggest
         // multi-modifier cross-app matches only for different visible actions.
         for (id, result) in catalogs where running.contains(id) && result.available {
+            appleKeys.formUnion(result.appleMenu.keys)
             for command in result.commands where command.shortcut.modifiers.count >= 2 && !command.title.isEmpty {
+                if result.isSystemMenu(command) {
+                    if command.shortcut.code == 53 { appleKeys.insert(command.shortcut) }
+                    continue
+                }
                 let name = Self.normalized(command.title)
                 if !name.isEmpty { menus[command.shortcut,default:[:]][id,default:[]].insert(name) }
             }

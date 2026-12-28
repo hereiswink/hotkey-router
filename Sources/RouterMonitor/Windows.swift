@@ -216,8 +216,12 @@ final class Windows: NSObject, NSWindowDelegate {
     }
     init(_ model: Dashboard) { self.model = model }
 
+    private var presentation = 0
+
     func show(on target: NSScreen? = nil) {
         closeHistory()
+        presentation += 1
+        let request = presentation
         let creating = manager == nil
         if creating {
             let initial = NSSize(width: HR.Window.initialWidth, height: HR.Window.initialHeight)
@@ -248,14 +252,18 @@ final class Windows: NSObject, NSWindowDelegate {
             PanelLayout.placeManager(window, on: target, creating: creating)
         }
         manager?.makeKeyAndOrderFront(nil)
-        if becameRegular {
-            // AppKit may finish registering the .regular process with the Dock
-            // and menu bar on the next turn; complete activation once if needed.
+        if becameRegular || target != nil {
+            // Dock registration and ordering can change the frame after initial placement.
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.model.visible, let window = self.manager,
-                      window.isVisible, !window.isMiniaturized, !NSApp.isActive else { return }
-                NSApp.activate(ignoringOtherApps: true)
-                window.makeKeyAndOrderFront(nil)
+                guard let self, self.presentation == request, self.model.visible,
+                      let window = self.manager, window.isVisible, !window.isMiniaturized else { return }
+                if becameRegular && !NSApp.isActive {
+                    NSApp.activate(ignoringOtherApps: true)
+                    window.makeKeyAndOrderFront(nil)
+                }
+                if let target, let screen = NSScreen.screens.first(where: { $0 == target }) {
+                    PanelLayout.placeManager(window, on: screen, creating: false)
+                }
             }
         }
         if !started && model.ax {
@@ -297,10 +305,14 @@ final class Windows: NSObject, NSWindowDelegate {
         closeHistory()
     }
 
-    private func historyContent(for panel: NSPanel) -> NSView {
+    private func historyContent(for panel: NSPanel, source: NSScreen) -> NSView {
         // Read the source before show/preview dismisses the nonactivating panel.
         let popover = HistoryPopover(model: model, openPanel: { [weak self, weak panel] in
-            self?.show(on: panel?.screen)
+            let click = NSApp.currentEvent.flatMap { event -> NSScreen? in
+                guard event.type == .leftMouseUp, event.window === panel, let panel else { return nil }
+                return Monitor.menuScreen(at: panel.convertPoint(toScreen: event.locationInWindow))
+            }
+            self?.show(on: click ?? NSScreen.screens.first(where: { $0 == source }) ?? panel?.screen)
         }, preview: { [weak self, weak panel] binding in
             self?.preview(binding, on: panel?.screen)
         }, close: { [weak self] in self?.closeHistory() })
@@ -338,7 +350,7 @@ final class Windows: NSObject, NSWindowDelegate {
         panel.delegate = self
         historyPanel = panel
         layoutHistory(panel, on: screen, click: click)
-        panel.contentView = historyContent(for: panel)
+        panel.contentView = historyContent(for: panel, source: screen)
         panel.dismiss = { [weak self] in self?.closeHistory() }
         panel.makeKeyAndOrderFront(nil)
         // Nonactivating panels may not get key status. Dismiss outside clicks

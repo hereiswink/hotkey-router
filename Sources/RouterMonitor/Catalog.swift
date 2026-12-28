@@ -125,6 +125,8 @@ struct CatalogView: View {
                                 Text(rule.enabled ? "已确认":"已停用").meta()
                             } else if let link = model.prediction(entry,in:id,using:index) {
                                 Text(link).meta().lineLimit(1).help(link)
+                            } else if data?.isSystemMenu(entry) == true {
+                                Text("macOS 通用菜单").meta()
                             }
                             Keycaps(model.caps(entry.shortcut))
                         }.padding(.horizontal,16).frame(minHeight:panel.height(48))
@@ -317,7 +319,7 @@ struct FunctionView: View {
                                 VStack(alignment:.leading,spacing:5) {
                                     if matches.isEmpty { Text(model.catalogs[app]?.available == true ? "—" : "未读取").meta() }
                                     ForEach(Array(matches.enumerated()),id:\.offset) { _, command in
-                                        let hit = bindings.contains { $0.shortcut == command.shortcut }
+                                        let hit = model.catalogs[app]?.isSystemMenu(command) != true && bindings.contains { $0.shortcut == command.shortcut }
                                         VStack(alignment:.leading) { Keycaps(model.caps(command.shortcut)); Text((command.title.isEmpty ? model.name(app) : command.title) + (hit ? " · 同键" : "")).meta() }.foregroundStyle(hit ? (scheme == .dark ? HR.Color.cautionDark : HR.Color.cautionLight) : Color.primary)
                                     }
                                 }.frame(maxWidth:.infinity,alignment:.leading)

@@ -907,6 +907,7 @@ final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let groups = Dictionary(grouping: result.commands, by: \.shortcut)
             self.unique = groups.compactMapValues { $0.count == 1 ? $0.first : nil }
             self.candidateRows = result.commands.compactMap { command in
+                guard !result.isSystemMenu(command) else { return nil }
                 let matches = self.system.filter { $0.shortcut == command.shortcut }
                 guard !matches.isEmpty else { return nil }
                 let title = matches.count == 1 && matches[0].switchesSource ? "切换输入源" : "系统快捷键"
