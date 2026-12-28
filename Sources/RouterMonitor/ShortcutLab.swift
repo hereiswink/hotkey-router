@@ -5,6 +5,7 @@ struct ShortcutLab {
     private(set) var result = ""
     private(set) var receipt = ""
     private var observation: UInt64?
+    private var pairedReceipt = false
 
     mutating func start(at now: Double) {
         self = Self()
@@ -27,9 +28,15 @@ struct ShortcutLab {
     }
 
     mutating func paired(_ attempt: UInt64, app: String) {
+        guard observation == attempt, !pairedReceipt else { return }
+        pairedReceipt = true
+        receipt = "全局通知指向 " + app + "，执行结果未确认"
+    }
+
+    mutating func verified(_ attempt: UInt64, responder: String) {
         guard observation == attempt else { return }
         observation = nil
-        receipt = "全局通知指向 " + app + "，执行结果未确认"
+        receipt = "已核实本次冲突 · " + responder + " 响应了前台命令的快捷键"
     }
 }
 

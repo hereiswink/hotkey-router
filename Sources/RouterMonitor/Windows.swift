@@ -273,6 +273,7 @@ final class Windows: NSObject, NSWindowDelegate {
     }
     func windowWillClose(_ notification: Notification) {
         guard notification.object as? NSWindow === manager else { return }
+        model.permissions.dismiss()
         model.visible = false
         model.report = nil
         model.events.removeAll()

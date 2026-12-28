@@ -266,10 +266,16 @@ struct DashboardView: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
                 Divider().padding(.vertical, 8)
-                Toggle(isOn: Binding(get: { model.active }, set: { _ in model.toggle() })) { Text("自动路由").frame(maxWidth: .infinity, alignment: .leading) }
+                Toggle(isOn: Binding(get: { model.active }, set: { enabled in
+                    if enabled && (!model.ax || !model.listen) { model.permissions.show() }
+                    else { model.toggle() }
+                })) { Text("自动路由").frame(maxWidth: .infinity, alignment: .leading) }
                     .padding(.horizontal, 10)
-                    .disabled(model.engine == nil || model.other || !model.ax || !model.listen)
-                Button { model.screen = .settings } label: {
+                    .disabled(model.engine == nil || model.other)
+                Button {
+                    if !model.ax || !model.listen { model.permissions.show() }
+                    else { model.screen = .settings }
+                } label: {
                     HStack(spacing: 6) {
                         Circle().fill(model.active && model.ax && model.listen && !model.paused && model.status != "接管已停止" ? Color.green : .secondary).frame(width: 6,height: 6)
                         Text(model.other ? "其他实例正在接管" : model.paused ? "已暂停" : !model.ax || !model.listen ? "需要授权" : model.status == "接管已停止" ? model.status : model.active ? "自动路由已开启" : "只读观察中").meta()
@@ -374,8 +380,8 @@ struct HomeView: View {
                 if model.progress != nil {
                     Button("取消") { model.cancelScan() }.secondaryButton().fixedSize()
                 } else {
-                    Button { model.ax ? model.checkup() : (model.screen = .settings) } label: {
-                        Label(!model.ax ? "检查权限" : model.checked == nil ? "开始体检" : "重新体检",
+                    Button { model.ax ? model.checkup() : model.permissions.show() } label: {
+                        Label(!model.ax ? "开启权限引导" : model.checked == nil ? "开始体检" : "重新体检",
                               systemImage: !model.ax ? "lock" : "arrow.clockwise")
                     }.primaryButton().fixedSize()
                 }
@@ -402,8 +408,11 @@ struct HomeView: View {
                         model.lab = ShortcutLab()
                     }.quietButton()
                 }
-                if model.lab.until == nil {
+                if !model.ax || !model.listen {
+                    Button("权限引导") { model.permissions.show() }.secondaryButton()
+                } else if model.lab.until == nil {
                     Button(model.lab.result.isEmpty ? "检测一次" : "重新检测") {
+                        model.refreshLaunchers()
                         model.lab.start(at: ProcessInfo.processInfo.systemUptime)
                     }.secondaryButton().disabled(!model.labAvailable)
                 }
@@ -425,6 +434,17 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 checkupHeader(readCount: readCount, total: total)
+                if let verified = model.verified, !model.active {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("上次核实的冲突").sectionTitle()
+                            Text(verified.description)
+                            Text(verified.time.formatted(date: .abbreviated, time: .standard)).meta()
+                        }
+                        Spacer()
+                        Button("清除") { model.verified = nil }.quietButton()
+                    }.surface()
+                }
                 shortcutLab
                 if model.canReview, let check = model.lastCheck {
                     VStack(alignment:.leading,spacing:HR.Space.group) {
@@ -455,20 +475,17 @@ struct HomeView: View {
                         }
                         Spacer()
                         Button("体验示例") { tryingDemo = true }.secondaryButton().fixedSize()
-                        if model.ax && !model.listen {
-                            Button("权限设置") { model.screen = .settings }.secondaryButton()
-                        }
                     }.surface()
                 }
                 VStack(spacing: 11) {
                     HStack {
-                        heading("已确认冲突", model.routable.count)
+                        heading("路由规则", model.routable.count)
                         Button { guide.toggle() } label: { Image(systemName:"info.circle") }.quietButton().help("选择器操作说明")
                         Spacer()
                         Text("已记住 \(model.routable.filter { $0.policy != .ask && !model.hasMixedPreferences($0) }.count) 条偏好").meta()
                     }
                     if model.routable.isEmpty {
-                        Text("尚无已确认冲突。照常使用快捷键即可。").meta().surface(20)
+                        Text("尚无路由规则。开启自动路由后，核实按键响应才能建立规则。").meta().surface(20)
                     } else {
                         ruleList
                     }
@@ -499,6 +516,8 @@ struct HomeView: View {
 
     private var verificationBar: some View {
         let items = model.candidates
+        let matches = model.launcherMatches
+        let hasDetails = !items.isEmpty || !matches.isEmpty
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "waveform.path.ecg").foregroundStyle(RouterTheme.emphasis(scheme))
@@ -510,20 +529,28 @@ struct HomeView: View {
                     Text(verification.message).meta().fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                if !items.isEmpty {
+                if hasDetails {
                     Button { showingDetails.toggle() } label: {
                         HStack(spacing: 4) {
-                            Text(showingDetails ? "收起明细" : "冲突预判 · \(items.count)")
+                            Text(showingDetails ? "收起明细" : "查看同键设置")
                             PanelChevron(expanded: showingDetails)
                         }
                     }.quietButton().fixedSize().accessibilityValue(showingDetails ? "已展开" : "已收起")
                 }
             }.padding(.vertical, 12)
-            if showingDetails && !items.isEmpty {
+            if showingDetails && hasDetails {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("体检对比系统绑定、已知接收方和应用菜单。菜单同键可能只在各自应用内生效，不会自动接管。")
+                        Text("这里仅列出相同的按键设置。是否互相影响，需要根据实际按键和应用响应判断。")
                             .meta().fixedSize(horizontal:false,vertical:true).padding(.horizontal,16).padding(.bottom,8)
+                        ForEach(matches, id: \.shortcut) { match in
+                            HStack {
+                                Keycaps(model.caps(match.shortcut))
+                                Text(match.names)
+                                Spacer()
+                                Text("唤起快捷键设置").meta()
+                            }.padding(.horizontal,16).padding(.vertical,10)
+                        }
                         let groups = Dictionary(grouping: items, by: \.app)
                         ForEach(groups.keys.sorted(),id: \.self) { app in
                             Divider()
@@ -556,8 +583,8 @@ struct HomeView: View {
         if model.paused || model.status == "已保护" {
             return ("已暂停","恢复自动路由后会继续核对实际响应。")
         }
-        if !model.ax || !model.listen { return ("需要授权","在设置中检查辅助功能和输入监控权限。") }
-        if !model.active || model.status == "仅读菜单" { return ("仅观察","同键不一定冲突，当前不会改变快捷键行为。") }
+        if !model.ax || !model.listen { return ("需要授权","点按「权限引导」，按步骤开启所需权限。") }
+        if !model.active || model.status == "仅读菜单" { return ("仅观察","当前只核对实际按键和响应，不会改变快捷键行为。") }
         return ("后台观察中","照常使用快捷键，确认冲突后会自动接入路由。")
     }
     func heading(_ text:String,_ count:Int) -> some View {

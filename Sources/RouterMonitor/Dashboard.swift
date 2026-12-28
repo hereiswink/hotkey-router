@@ -68,6 +68,8 @@ final class Dashboard {
     var screen: Screen = .home {
         didSet { if screen != .function { events.removeAll() } }
     }
+    let permissions = PermissionGuide()
+    var verified: (description: String, time: Date)?
     var lab = ShortcutLab()
     var labAvailable = false
     var visible = false
@@ -100,9 +102,18 @@ final class Dashboard {
         reads[id] = ReadInfo(source, at: time, previous: catalogs[id], current: result)
         catalogs[id] = result
     }
-    var layout = Keyboard.layout() ?? Layout(id: "", labels: [:])
+    var layout = Keyboard.layout() ?? Layout(id: "", labels: [:]) {
+        didSet { if oldValue.id != layout.id { refreshLaunchers() } }
+    }
     var systems = [SystemBinding]()
-    var running = Set<String>()
+    var running = Set<String>() {
+        didSet {
+            let changed = oldValue.symmetricDifference(running)
+            if Launcher.allCases.contains(where: { changed.contains($0.rawValue) }) { refreshLaunchers() }
+        }
+    }
+    private(set) var launcherMatches = [LauncherMatch]()
+    @ObservationIgnored private var launcherScan: Task<Void, Never>?
     var customKeys = [String:Set<Shortcut>]()
     var current = ""
     var recentBinding: Binding?
@@ -224,7 +235,26 @@ final class Dashboard {
         }
     }
 
+    // Use all running bundle IDs, including menu bar apps omitted from the AX scan.
+    func refreshLaunchers() {
+        launcherScan?.cancel()
+        guard visible, Launcher.active(in: running).count >= 2 else {
+            launcherMatches = []
+            return
+        }
+        let snapshot = layout
+        let active = running
+        launcherScan = Task {
+            let matches = await Task.detached(priority: .utility) {
+                LauncherMatch.scan(running: active, layout: snapshot)
+            }.value
+            guard !Task.isCancelled else { return }
+            launcherMatches = matches
+        }
+    }
+
     func refreshApps() {
+        refreshLaunchers()
         let urls = NSWorkspace.shared.runningApplications.filter {
             $0.activationPolicy == .regular && $0.processIdentifier != getpid()
         }.compactMap(\.bundleURL)
@@ -250,9 +280,10 @@ final class Dashboard {
             let snapshot = layout
             for attempt in 0..<(launch ? 8 : 1) {
                 if attempt > 0 { try? await Task.sleep(for: .milliseconds(700)) }
+                let started = Date()
                 let result = await inspector.scan(app.processIdentifier, layout: snapshot)
                 guard !app.isTerminated, snapshot.id == layout.id else { return }
-                if result.available || attempt == 7 || !launch { updateCatalog(id, result: result, source: .detail); break }
+                if result.available || attempt == 7 || !launch { updateCatalog(id, result: result, source: .detail, at: started); break }
             }
         }
     }
@@ -372,18 +403,18 @@ final class Dashboard {
         return possible.count == 1 ? ("已有规则",possible.first) : ("当前热键",nil)
     }
     func knownReceiver(_ key: Shortcut, excluding app: String) -> String? {
-        let owners = Set(book.rules.filter { $0.enabled && !$0.binding.external.observationOnly }.compactMap { $0.binding.key.shortcut == key ? $0.binding.external.ownerBundle : nil }).subtracting([app])
+        let owners = Set(book.rules.filter { $0.enabled && !$0.binding.external.observationOnly }.compactMap { $0.binding.key.shortcut == key ? $0.binding.external.ownerBundle : nil }).intersection(running).subtracting([app])
         return owners.isEmpty ? nil : owners.sorted().map { name($0) }.joined(separator: " / ")
     }
     var forecast: ShortcutForecast {
-        ShortcutForecast(custom:customKeys,running:running,catalogs:catalogs)
+        ShortcutForecast(running:running,catalogs:catalogs)
     }
 
     func prediction(_ command: Command, in id: String, using forecast: ShortcutForecast) -> String? {
         var matches = [String]()
         if let known = knownReceiver(command.shortcut, excluding: id) { matches.append(known) }
         // Shared system actions are not independent commands of every running app.
-        // A real receiver or explicit custom shortcut still counts as evidence.
+        // An independent global receiver can still compete for the same key.
         let standard = catalogs[id]?.isSystemMenu(command) ?? command.isStandardMacAction
         if !standard {
             let hits = systems.filter { $0.shortcut == command.shortcut }
@@ -393,11 +424,35 @@ final class Dashboard {
                 matches.append("macOS 菜单")
             }
         }
-        let custom = forecast.peers(for:command.shortcut,excluding:id)
-        let shared = standard ? [] : forecast.menuPeers(for:command,excluding:id)
-        if !custom.isEmpty { matches.append("自定义菜单 · " + custom.map { name($0) }.joined(separator:" / ")) }
-        if !shared.isEmpty { matches.append("菜单同键 · " + shared.map { name($0) }.joined(separator:" / ")) }
         return matches.isEmpty ? nil : matches.joined(separator:" · ")
+    }
+
+    struct ShortcutRow {
+        enum Status: String { case available = "可用", unavailable = "不可用", sameKey = "同键" }
+        let command: Command
+        let status: Status
+        let detail: String?
+    }
+
+    func shortcutRows(_ id: String, data: MenuResult?) -> [ShortcutRow] {
+        guard let data, data.available else { return [] }
+        let index = forecast
+        func row(_ command: Command, enabled: Bool) -> ShortcutRow? {
+            let saved = rule(id, command)
+            let match = prediction(command, in: id, using: index)
+            let global = match != nil
+            guard !onlyConflicts || global else { return nil }
+            guard search.isEmpty || command.title.localizedCaseInsensitiveContains(search) ||
+                layout.display(command.shortcut).localizedCaseInsensitiveContains(search) else { return nil }
+            let note = saved.map { $0.enabled ? "已有规则" : "已停用" } ??
+                (data.isSystemMenu(command) ? "macOS 通用菜单" :
+                    (customKeys[id]?.contains(command.shortcut) == true ? "自定义菜单" : nil))
+            let labels = [note, match].compactMap { $0 }
+            return ShortcutRow(command: command, status: !enabled ? .unavailable : global ? .sameKey : .available,
+                               detail: labels.isEmpty ? nil : labels.joined(separator: " · "))
+        }
+        return data.commands.compactMap { row($0, enabled: true) } +
+            data.disabled.compactMap { row($0, enabled: false) }
     }
 
     var candidates: [CandidateRow] {

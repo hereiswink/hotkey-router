@@ -49,8 +49,8 @@ Suppose both your editor and a screenshot tool bind <kbd>⇧</kbd> <kbd>⌘</kbd
 - **Remember per app**: press <kbd>⌘</kbd> + <kbd>1</kbd> / <kbd>2</kbd> to run and save the preference for the active app only. Remembering *Find Action* in your editor leaves <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> untouched in Finder or your browser.
 - **Input source switching support**: handles shortcut conflicts involving switching between two macOS input sources.
 - **Visibility into hidden bindings**:
-  - **Shortcut Checkup (`快捷键体检`)**: scans running apps' accessible menus, custom bindings, and system hotkeys to spot likely collisions upfront.
-  - **Shortcut Lab (`快捷键实验室`)**: start a 30-second check, switch to any app, and press a chord to see which app actually grabs it.
+  - **Shortcut Checkup (`快捷键体检`)**: lists matching settings separately. A match or a notification alone cannot confirm a conflict.
+  - **Shortcut Lab (`快捷键实验室`)**: start a 30-second check, switch to any app, and press a chord to review the foreground command, delivery notifications and verified response.
   - **Subtle menu bar feedback**: the branching icon lights up blue (foreground) or purple (global); Option-click (`⌥` + click) to pause or resume anytime.
 
 ## How It Works & Safety Guarantees
@@ -77,6 +77,8 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 ## Installation
 
+**26.2.15 · Build 132** adds a guide that follows System Settings and checks Accessibility and Input Monitoring as you go. Expand the help section to drag the app icon into the list. Checkup compares launcher settings locally when both Skydive and uTools are running. A conflict requires a keypress matching a unique foreground command and a verified external response or input source change.
+
 **26.2.14 · Build 131** reduces false conflicts for shared macOS actions such as Force Quit and rechecks the clicked display after window activation.
 
 **26.2.13 · Build 130** shows a Dock icon while the main window is open. Right-click to pause, resume or open settings. Closing the window keeps the menu bar service running. Diagnostic feedback opens a GitHub form. If you opt in to prefilling the summary, the link sends it to GitHub and may remain in browser history. Review before posting publicly. Keep the full JSON private.
@@ -88,7 +90,7 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 1. Download the latest `.dmg` from the [**Releases page**](https://github.com/hereiswink/hotkey-router/releases).
 2. Drag **热键路由** into **Applications**, eject the disk image, and launch it from Applications.
 3. The beta is locally signed and has not been notarized by Apple. If macOS blocks it, check the download source and checksum and review [Apple’s guidance](https://support.apple.com/102445).
-4. Review detected conflicts in **Shortcut Checkup (`快捷键体检`)**, then enable automatic routing in the sidebar when ready.
+4. Open the **permission guide (`权限引导`)** on the home screen. Check shortcut responses in read-only mode before enabling automatic routing in the sidebar.
 
 <details>
 <summary><strong>Verify the DMG SHA-256 checksum (optional)</strong></summary>

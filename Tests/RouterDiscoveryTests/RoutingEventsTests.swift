@@ -51,11 +51,8 @@ import Testing
     model.catalogs["B"] = MenuResult(commands:[Command(key,title:"Translate"),Command(copy,title:"复制")],available:true)
     model.catalogs["C"] = MenuResult(commands:[Command(key,title:"search...")],available:true)
     model.customKeys = ["A":[key],"D":[key],"stopped":[key]]
-    let index = model.forecast
-    #expect(index.peers(for:key,excluding:"A") == ["D"])
-    #expect(index.menuPeers(for:a,excluding:"A") == ["B"])
-    #expect(index.menuPeers(for:Command(copy,title:"Copy"),excluding:"A").isEmpty)
-    #expect(model.candidates.contains { $0.app == "A" && $0.other.contains("自定义菜单") })
+    #expect(model.candidates.isEmpty)
+    #expect(model.shortcutRows("A", data: model.catalogs["A"]).first?.detail == "自定义菜单")
     #expect(model.book.history.isEmpty && model.book.rules.isEmpty && model.routable.isEmpty)
     model.running = ["A"]
     #expect(model.candidates.isEmpty)
@@ -118,7 +115,7 @@ import Testing
     model.systems = []
     #expect(model.candidates.map(\.other) == ["macOS 菜单"])
     model.customKeys = ["B": [force]]
-    #expect(model.prediction(quit, in: "A", using: model.forecast)?.contains("自定义菜单") == true)
+    #expect(model.prediction(quit, in: "A", using: model.forecast) == nil)
     #expect(model.book.rules.isEmpty)
 }
 
@@ -150,4 +147,27 @@ import Testing
         #expect(Command(key, title: title).isStandardMacAction)
         #expect(!Command(key, title: "自定义命令").isStandardMacAction)
     }
+}
+
+@Test @MainActor func notesLocalShortcutsAndBackgroundAvailability() throws {
+    let model = Dashboard(nil)
+    let folder = Command(try #require(Keys.make(45, [.command, .shift], "qa")), title: "新建文件夹")
+    let close = Command(try #require(Keys.make(13, [.command, .option], "qa")), title: "全部关闭")
+    let font = Command(try #require(Keys.make(17, [.command], "qa")), title: "显示字体")
+    model.running = ["Notes", "Terminal"]
+    model.catalogs["Terminal"] = MenuResult(commands: [Command(folder.shortcut, title: "新建窗口"),
+        Command(close.shortcut, title: "Close All")], available: true)
+    model.systems = [SystemBinding(id: 999, shortcut: font.shortcut)]
+    let front = MenuResult(commands: [folder, font], disabled: [close], available: true)
+    model.updateCatalog("Notes", result: front, source: .foreground)
+    #expect(model.shortcutRows("Notes", data: front).map(\.status) == [.available, .sameKey, .unavailable])
+    #expect(model.candidates.map(\.command) == [font])
+    model.onlyConflicts = true
+    #expect(model.shortcutRows("Notes", data: front).map(\.command) == [font])
+    let back = MenuResult(commands: [close], disabled: [folder, font], available: true)
+    model.updateCatalog("Notes", result: back, source: .detail)
+    #expect(model.shortcutRows("Notes", data: back).map(\.status) == [.unavailable])
+    #expect(model.candidates.isEmpty)
+    model.search = "新建"
+    #expect(model.shortcutRows("Notes", data: back).isEmpty)
 }

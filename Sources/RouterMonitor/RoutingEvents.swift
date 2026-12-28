@@ -80,9 +80,7 @@ extension Command {
 // The index stores only local menu equivalents. It never participates in
 // attribution, suppression, or delivery. Unsupported encodings are skipped.
 struct ShortcutForecast {
-    private(set) var owners: [Shortcut:Set<String>] = [:]
     private(set) var appleKeys = Set<Shortcut>()
-    private var menus: [Shortcut:[String:Set<String>]] = [:]
 
     static func parse(_ value: String, layout: Layout) -> Shortcut? {
         guard let key = value.last, value.count > 1, value.count <= 5 else { return nil }
@@ -102,39 +100,14 @@ struct ShortcutForecast {
         return Set(values.values.compactMap { ($0 as? String).flatMap { parse($0,layout:layout) } })
     }
 
-    init(custom: [String:Set<Shortcut>], running: Set<String>, catalogs:[String:MenuResult] = [:]) {
-        // Shared single-modifier menu shortcuts are ubiquitous. Suggest
-        // multi-modifier cross-app matches only for different visible actions.
+    init(running: Set<String>, catalogs: [String:MenuResult]) {
+        // Local menu equivalents (including user overrides) only apply in their own app.
         for (id, result) in catalogs where running.contains(id) && result.available {
             appleKeys.formUnion(result.appleMenu.keys)
-            for command in result.commands where command.shortcut.modifiers.count >= 2 && !command.title.isEmpty {
-                if result.isSystemMenu(command) {
-                    if command.shortcut.code == 53 { appleKeys.insert(command.shortcut) }
-                    continue
-                }
-                let name = Self.normalized(command.title)
-                if !name.isEmpty { menus[command.shortcut,default:[:]][id,default:[]].insert(name) }
+            for command in result.commands + result.disabled where command.shortcut.code == 53 && command.isStandardMacAction {
+                appleKeys.insert(command.shortcut)
             }
         }
-        for (id, keys) in custom where running.contains(id) {
-            for key in keys { owners[key,default:[]].insert(id) }
-        }
-    }
-
-    private static func normalized(_ name: String) -> String {
-        name.trimmingCharacters(in: CharacterSet(charactersIn:" .…")).lowercased()
-    }
-
-    func menuPeers(for command: Command, excluding app: String) -> [String] {
-        let name = Self.normalized(command.title)
-        guard !name.isEmpty, let matches = menus[command.shortcut] else { return [] }
-        return matches.compactMap { id, titles in
-            id != app && !titles.contains(name) && owners[command.shortcut]?.contains(id) != true ? id : nil
-        }.sorted()
-    }
-
-    func peers(for key: Shortcut, excluding app: String) -> [String] {
-        (owners[key] ?? []).subtracting([app]).sorted()
     }
 }
 

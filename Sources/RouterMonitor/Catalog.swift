@@ -72,13 +72,7 @@ struct CatalogView: View {
         let reading = model.loading.contains(id)
         let data = running && model.ax ? model.catalogs[id] : nil
         let active = data?.commands ?? []
-        let index = model.forecast
-        let rows = (active.map { ($0,true) } + (data?.disabled ?? []).map { ($0,false) }).filter { entry, enabled in
-            let hit = model.rule(id,entry) != nil || model.prediction(entry,in:id,using:index) != nil
-            return (!model.onlyConflicts || (hit && enabled)) && (model.search.isEmpty ||
-                entry.title.localizedCaseInsensitiveContains(model.search) ||
-                model.layout.display(entry.shortcut).localizedCaseInsensitiveContains(model.search))
-        }
+        let rows = model.shortcutRows(id, data: data)
         return VStack(alignment:.leading,spacing:16) {
             Button { model.detail = nil } label: { Label("应用快捷键",systemImage:"chevron.left") }.quietButton()
             HStack(spacing:12) {
@@ -102,7 +96,7 @@ struct CatalogView: View {
                             if let change = info.change { Text(change).monospacedDigit().fontWeight(.medium) }
                         }
                     }
-                    Text("只统计带快捷键的菜单项。切换窗口或选中内容后，可用项可能变化。").meta()
+                    Text("后台读取时，部分菜单会暂时不可用。切回目标应用后会更新状态。").meta()
                 }
             }
             if data?.partial == true {
@@ -110,25 +104,22 @@ struct CatalogView: View {
             }
             HStack {
                 PanelSearch(prompt: "搜索动作或按键", text: $model.search)
-                PanelSegments(title: "快捷键范围", choices: [(false, "全部快捷键"), (true, "同键与冲突")],
+                PanelSegments(title: "快捷键范围", choices: [(false, "全部快捷键"), (true, "全局同键")],
                               selection: $model.onlyConflicts).frame(width: panel.width(212))
             }
-            if data?.available == true { Text("显示 \(rows.count) 项 · 仅含可读取的菜单，隐藏的全局热键需在使用时发现。").meta() }
+            if data?.available == true { Text("显示 \(rows.count) 项 · 同键只表示按键设置相同，未核实实际响应。").meta() }
             ScrollView {
                 LazyVStack(spacing:0) {
-                    ForEach(Array(rows.enumerated()),id:\.offset) { indexInList, pair in
-                        let (entry, enabled) = pair
-                        HStack {
-                            Text(entry.title.isEmpty ? model.name(id) : entry.title).lineLimit(2)
-                            Spacer()
-                            if !enabled { Text("当前不可用").meta() } else if let rule = model.rule(id,entry) {
-                                Text(rule.enabled ? "已确认":"已停用").meta()
-                            } else if let link = model.prediction(entry,in:id,using:index) {
-                                Text(link).meta().lineLimit(1).help(link)
-                            } else if data?.isSystemMenu(entry) == true {
-                                Text("macOS 通用菜单").meta()
+                    ForEach(Array(rows.enumerated()),id:\.offset) { indexInList, row in
+                        HStack(spacing: 10) {
+                            ShortcutStatusBadge(status: row.status)
+                            Text(row.command.title.isEmpty ? model.name(id) : row.command.title)
+                                .lineLimit(2).foregroundStyle(row.status == .unavailable ? Color.secondary : Color.primary)
+                            Spacer(minLength: 4)
+                            if let detail = row.detail {
+                                Text(detail).meta().lineLimit(1).help(detail).layoutPriority(-1)
                             }
-                            Keycaps(model.caps(entry.shortcut))
+                            Keycaps(model.caps(row.command.shortcut)).fixedSize()
                         }.padding(.horizontal,16).frame(minHeight:panel.height(48))
                         if indexInList + 1 < rows.count { Divider().padding(.horizontal, HR.Space.section) }
                     }
@@ -142,7 +133,7 @@ struct CatalogView: View {
                         } description: {
                             Text("授权后才能读取应用菜单中的快捷键。")
                         } actions: {
-                            Button("前往设置") { model.screen = .settings }.secondaryButton()
+                            Button("开启权限引导") { model.permissions.show(.accessibility) }.secondaryButton()
                         }
                     } else if !running {
                         ContentUnavailableView("应用未启动",systemImage:"app",description:Text("点击「启动并读取」查看这个应用的菜单快捷键。"))
@@ -329,5 +320,24 @@ struct FunctionView: View {
                 }.padding(panel.page)
             }
         }
+    }
+}
+
+private struct ShortcutStatusBadge: View {
+    @Environment(\.colorScheme) private var scheme
+    let status: Dashboard.ShortcutRow.Status
+
+    var body: some View {
+        let (symbol, color): (String, Color) = switch status {
+        case .available: ("checkmark.circle.fill", scheme == .dark ? HR.Color.readyDark : HR.Color.readyLight)
+        case .unavailable: ("minus.circle", .secondary)
+        case .sameKey: ("equal.circle", .secondary)
+        }
+        Label(status.rawValue, systemImage: symbol)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(color)
+            .frame(width: 74, height: 24)
+            .background(color.opacity(0.10), in: Capsule())
+            .fixedSize()
     }
 }

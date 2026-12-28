@@ -635,9 +635,9 @@ struct SettingsView: View {
             if granted {
                 Label("已授权", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(scheme == .dark ? HR.Color.readyDark : HR.Color.readyLight)
-            } else if let destination = pane.destination {
-                Link("打开系统设置", destination: destination).secondaryButton()
-                    .accessibilityLabel("打开\(pane.title)系统设置")
+            } else {
+                Button("开启引导") { model.permissions.show(pane) }.secondaryButton()
+                    .accessibilityLabel("开启\(pane.title)授权引导")
             }
         }
     }

@@ -262,7 +262,7 @@ final class LiveRouting {
                 reportFailure = false
                 count("learned")
                 note = "已保存"; trace?(.learned, token)
-                changed?("已发现冲突，再按一次即可选择", target.rule)
+                changed?(userConfirmed ? "已按你的确认保存询问规则" : "已核实本次冲突，再按一次即可选择", target.rule)
                 nextPreparation = 0
             } catch {
                 count("saveFailed")
