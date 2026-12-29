@@ -22,7 +22,7 @@ private struct Target {
 
     init?(_ app: NSRunningApplication, _ peer: NSRunningApplication?, _ command: Command,
           existing: Binding? = nil, source: Int? = nil, paired: Bool = false,
-          identify: (NSRunningApplication) -> (ApplicationID, SignedProcess)? = Target.identity) {
+          identify: @MainActor (NSRunningApplication) -> (ApplicationID, SignedProcess)? = Target.identity) {
         guard command.identifiable, let (owner, seal) = identify(app) else { return nil }
         let external: ExternalAction
         if let peer {
@@ -262,7 +262,7 @@ final class LiveRouting {
                 reportFailure = false
                 count("learned")
                 note = "已保存"; trace?(.learned, token)
-                changed?("已发现冲突，再按一次即可选择", target.rule)
+                changed?(userConfirmed ? "已按你的确认保存询问规则" : "已核实本次冲突，再按一次即可选择", target.rule)
                 nextPreparation = 0
             } catch {
                 count("saveFailed")
@@ -299,7 +299,7 @@ final class LiveRouting {
             // This cache lives for one synchronous preparation pass only.
             // Every actual dispatch verifies both live processes afresh.
             var identities = [front: owner]
-            @MainActor func identify(_ app: NSRunningApplication) -> (ApplicationID, SignedProcess)? {
+            let identify: @MainActor (NSRunningApplication) -> (ApplicationID, SignedProcess)? = { app in
                 if let cached = identities[app] { return cached }
                 let result = Target.identity(app)
                 identities[app] = result

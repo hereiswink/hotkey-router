@@ -68,9 +68,24 @@ final class Dashboard {
     var screen: Screen = .home {
         didSet { if screen != .function { events.removeAll() } }
     }
+    let permissions = PermissionGuide()
+    var verified: (description: String, time: Date)?
     var lab = ShortcutLab()
-    var labAvailable = false
-    var visible = false
+    var listenerAvailable = false
+    var labAvailable: Bool { listenerAvailable && !layout.id.isEmpty }
+
+    func startLab(at now: Double, readLayout: () -> Layout? = { Keyboard.layout() }) {
+        guard labAvailable else { return }
+        // The input source may have changed while the dashboard was in front.
+        let previous = layout.id
+        updateLayout(readLayout())
+        guard labAvailable else { return }
+        if previous == layout.id { refreshLaunchers() }
+        lab.start(at: now)
+    }
+    var visible = false {
+        didSet { if !visible { invalidateLaunchers() } }
+    }
     let updates = SoftwareUpdate()
     var book = RuleBook()
     var apps = [Installed]()
@@ -100,9 +115,34 @@ final class Dashboard {
         reads[id] = ReadInfo(source, at: time, previous: catalogs[id], current: result)
         catalogs[id] = result
     }
-    var layout = Keyboard.layout() ?? Layout(id: "", labels: [:])
+    var layout = Keyboard.layout() ?? Layout(id: "", labels: [:]) {
+        didSet {
+            guard oldValue.id != layout.id else { return }
+            if layout.id.isEmpty { lab.layoutUnavailable() }
+            cancelScan()
+            customKeys.removeAll()
+            catalogs.removeAll()
+            reads.removeAll()
+            refreshLaunchers()
+        }
+    }
+
+    // Publish failed reads, but never treat a focus-change cache reset as a failed read.
+    func updateLayout(_ current: Layout?) {
+        let next = current ?? Layout(id: "", labels: [:])
+        guard layout.id != next.id else { return }
+        layout = next
+        systems = next.id.isEmpty ? [] : next.systemBindings()
+    }
     var systems = [SystemBinding]()
-    var running = Set<String>()
+    var running = Set<String>() {
+        didSet {
+            let changed = oldValue.symmetricDifference(running)
+            if Launcher.allCases.contains(where: { changed.contains($0.rawValue) }) { refreshLaunchers() }
+        }
+    }
+    private(set) var launcherMatches = [LauncherMatch]()
+    @ObservationIgnored private var launcherScan: Task<Void, Never>?
     var customKeys = [String:Set<Shortcut>]()
     var current = ""
     var recentBinding: Binding?
@@ -150,6 +190,21 @@ final class Dashboard {
     var paused = false
     var other = false
     var status = ""
+    var verification: (status: String, message: String, routing: Bool) {
+        if other { return ("其他实例正在接管", "请先退出其他接管快捷键的实例。", false) }
+        if paused { return ("已暂停", "恢复服务后再检测快捷键。", false) }
+        if status == "已保护" { return (status, "当前处于受保护状态，快捷键监听已暂停。", false) }
+        if !ax || !listen { return ("需要授权", "点按「权限引导」，按步骤开启所需权限。", false) }
+        if !listenerAvailable {
+            return ("仅读菜单", "键盘监听尚未恢复，目前只能读取菜单，无法检测实际按键。", false)
+        }
+        if layout.id.isEmpty {
+            return ("布局不可用", "暂时无法读取键盘布局，正在重试。也可以尝试切换输入法。", false)
+        }
+        if status == "接管已停止" { return (status, "请在侧栏关闭再开启自动路由。", false) }
+        if !active { return ("只读观察中", "当前只核对实际按键和响应，不会改变快捷键行为。", false) }
+        return ("自动路由已开启", "照常使用快捷键，确认冲突后会自动接入路由。", true)
+    }
     var tracing = false
     var traceCount = 0
     var recentStages: [String] = []
@@ -223,7 +278,35 @@ final class Dashboard {
         }
     }
 
+    private func invalidateLaunchers() {
+        launcherScan?.cancel()
+        launcherScan = nil
+        launcherMatches = []
+    }
+
+    // Use all running bundle IDs, including menu bar apps omitted from the AX scan.
+    @discardableResult
+    func refreshLaunchers(
+        read: @escaping @Sendable (Launcher) -> Data? = { $0.settings() }
+    ) -> Task<Void, Never>? {
+        // The lab can capture a key before the background preference read finishes.
+        invalidateLaunchers()
+        guard visible, !layout.id.isEmpty, Launcher.active(in: running).count >= 2 else { return nil }
+        let snapshot = layout
+        let active = running
+        launcherScan = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let matches = await Task.detached(priority: .utility) {
+                LauncherMatch.scan(running: active, layout: snapshot, read: read)
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.launcherMatches = matches
+        }
+        return launcherScan
+    }
+
     func refreshApps() {
+        refreshLaunchers()
         let urls = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleURL)
         Task {
             let list = await Task.detached(priority: .utility) { Installed.catalog(urls) }.value

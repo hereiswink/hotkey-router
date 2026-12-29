@@ -41,12 +41,18 @@ Press <kbd>Esc</kbd> to cancel. Select Ask Every Time (每次询问) for the con
 
 Hotkey Router needs a unique menu command in the active app and a verifiable recipient for the global shortcut. Commands hidden inside an editor may be undetectable. Conflicts involving switching between two input sources are also supported.
 
+The development build lists matching settings separately, including the launcher shortcuts of Skydive and uTools when both are running. A match or a delivery notification alone cannot establish a conflict. Verification requires an actual keypress, a unique foreground menu command and a verified external response or input source change.
+
+In the development build, “仅读菜单” means key listening is unavailable and only menus can be read. Once listening resumes, Shortcut Lab can detect shortcuts containing Command or Control, function keys and Option-Space directly. Other combinations such as Option-Tab require a unique matching command in the frontmost app’s menu.
+
 Start a check in Shortcut Lab (快捷键实验室), switch to the target app and press the combination within 30 seconds. Choose a harmless shortcut because the original action can still run. Return to the home screen for results. Routing history shows where an action was sent, which doesn’t guarantee it completed.
 
 </details>
 
 <details>
 <summary><strong>What permissions and network access does the app use?</strong></summary>
+
+In the development build, open the permission guide from Home or Settings. It follows System Settings and checks access as you go. If Hotkey Router is missing from the list, drag its icon from the guide or add the app using the plus button. You control each permission and can dismiss the guide at any time.
 
 Accessibility lets the app read menus and perform actions. Input Monitoring lets it detect shortcuts. Routing happens on your Mac. The trial uses Sparkle to check for updates online. You can turn this off in Settings.
 

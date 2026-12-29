@@ -41,7 +41,7 @@ struct RouteDiagnostics {
         case system = "已确认输入源切换"
         case cannotLearn = "仅检测 · 目标或接管条件不满足"
         case existing = "已有匹配规则或已停用，未新建"
-        case learned = "冲突规则已保存"
+        case learned = "路由规则已保存"
         case saveFailed = "未接管 · 规则保存失败"
         case checking = "显示核对进度"
         case unconfirmed = "显示未接管提示"

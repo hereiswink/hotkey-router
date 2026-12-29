@@ -110,7 +110,7 @@ struct CatalogView: View {
             }
             HStack {
                 PanelSearch(prompt: "搜索动作或按键", text: $model.search)
-                PanelSegments(title: "快捷键范围", choices: [(false, "全部快捷键"), (true, "同键与冲突")],
+                PanelSegments(title: "快捷键范围", choices: [(false, "全部快捷键"), (true, "同键设置")],
                               selection: $model.onlyConflicts).frame(width: panel.width(212))
             }
             if data?.available == true { Text("显示 \(rows.count) 项 · 仅含可读取的菜单，隐藏的全局热键需在使用时发现。").meta() }
@@ -122,7 +122,7 @@ struct CatalogView: View {
                             Text(entry.title.isEmpty ? model.name(id) : entry.title).lineLimit(2)
                             Spacer()
                             if !enabled { Text("当前不可用").meta() } else if let rule = model.rule(id,entry) {
-                                Text(rule.enabled ? "已确认":"已停用").meta()
+                                Text(rule.enabled ? "已有规则":"已停用").meta()
                             } else if let link = model.prediction(entry,in:id,using:index) {
                                 Text(link).meta().lineLimit(1).help(link)
                             }
@@ -140,7 +140,7 @@ struct CatalogView: View {
                         } description: {
                             Text("授权后才能读取应用菜单中的快捷键。")
                         } actions: {
-                            Button("前往设置") { model.screen = .settings }.secondaryButton()
+                            Button("开启权限引导") { model.permissions.show(.accessibility) }.secondaryButton()
                         }
                     } else if !running {
                         ContentUnavailableView("应用未启动",systemImage:"app",description:Text("点击「启动并读取」查看这个应用的菜单快捷键。"))

@@ -190,7 +190,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var ax = false
     private var listen = false
     private var sessionOK = false
-    private var conflicts: [String] = []
     private var candidateRows: [String] = []
     private var lastStatus = ""
     private var switches = 0, scans = 0, samples = 0, releaseSignals = 0, external = 0, sources = 0
@@ -664,6 +663,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private func stop() {
         dashboard.lab = ShortcutLab()
+        dashboard.verified = nil
         finishPeerObservation(.peerInterrupted)
         watch(nil)
         live?.stop()
@@ -756,7 +756,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
             front = current
             switches += 1
         }
-        guard let front, front.processIdentifier != getpid() else { watch(nil); return }
+        guard let front, front.processIdentifier != getpid() else {
+            watch(nil)
+            // A disabled lab must recover without asking the user to leave this window.
+            if dashboard.visible, dashboard.layout.id.isEmpty, now >= nextCheck {
+                nextCheck = now + 0.45
+                dashboard.updateLayout(Keyboard.layout())
+            }
+            return
+        }
         if ax { watch(front.processIdentifier) }
         if let bundle = front.bundleIdentifier, dashboard.current != bundle { dashboard.current = bundle }
         guard now >= nextCheck else { return }
@@ -767,17 +775,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
             reset()
             self.front = front
         }
-        if layout == nil { layout = Keyboard.layout() }
+        if layout == nil {
+            layout = Keyboard.layout()
+            dashboard.updateLayout(layout)
+        }
         guard let layout else { return }
         if now >= nextRead {
             system = layout.systemBindings()
             if dashboard.systems != system { live?.invalidate(); dashboard.systems = system }
-            if dashboard.layout.id != layout.id {
-                dashboard.customKeys.removeAll()
-                dashboard.catalogs.removeAll()
-                dashboard.reads.removeAll()
-                dashboard.layout = layout
-            }
         }
         guard ax else { if now >= nextRead { nextRead = now + 5 }; return }
         if signals.active && (!unique.isEmpty || live != nil || dashboard.tracing) {
@@ -890,7 +895,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
                 else if let command = unique[key], command.identifiable {
                     status = "前台命令 · " + (command.title.isEmpty ? "已识别" : command.title)
                 } else { status = "未找到唯一可识别的前台命令" }
-                dashboard.lab.capture(at: now, summary: current.display(key) + "  ·  " +
+                let match = dashboard.launcherMatches.first { $0.shortcut == key }
+                let hint = match.map { "  ·  " + $0.names + " 的唤起设置同键" } ?? ""
+                dashboard.lab.capture(at: now, summary: current.display(key) + hint + "  ·  " +
                     (app.localizedName ?? "前台应用") + "  ·  " + status,
                     attempt: trial?.began != previous ? trial?.began : nil)
             }
@@ -1042,7 +1049,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let command = local?.identifiable == true ? local : nil
         // A stale menu/window sample may not authorize a route. It must not hide
         // a new pair addressed to another application either.
-        guard command != nil || (trace.enabled &&
+        guard command != nil || ((trace.enabled || dashboard.lab.until != nil) &&
             RouteDiagnostics.isCandidate(key, known: sameApp && unique[key] != nil) &&
             !system.contains(where: { $0.shortcut == key })),
             let evidence = ObservationWindow(observing: key, system: system,
@@ -1171,7 +1178,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
                       return verifiedOwner(layer, receiver: peer) == pinned
                   }),
                   t.focused.isSubset(of: Set(t.identities.keys).union([pid])),
-                  let app = peer.bundleIdentifier else { discard("externalContext"); return }
+                  let app = peer.bundleIdentifier, let originID = t.origin.bundleIdentifier,
+                  app != originID else { discard("externalContext"); return }
             name = peer.localizedName ?? dashboard.name(app)
             if let response {
                 trace.record(response == .panel ? .ordinaryWindow : .activatedReceiver, at: traceTime, attempt: t.token)
@@ -1195,9 +1203,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
             }
         }
         let description = "\(t.origin.localizedName ?? "应用")  ↔  \(name)   \(t.layout.display(t.evidence.shortcut))"
-        conflicts.removeAll { $0 == description }
-        conflicts.insert(description, at: 0)
-        conflicts = Array(conflicts.prefix(12))
+        // Only the two verified outcomes above reach this point, never a preference or receipt alone.
+        dashboard.lab.verified(t.began, responder: name)
+        if live == nil { dashboard.verified = (description, Date()) }
         settle?.cancel(); settle = nil
         sessions.invalidate()
         nextRead = 0
@@ -1210,7 +1218,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
                                       peer: t.peer?.bundleIdentifier, keys: t.layout.caps(t.evidence.shortcut))
         }
         let available = sessionOK && ax && listen && signals.active && !paused && !asleep
-        if dashboard.labAvailable != available { dashboard.labAvailable = available }
+        if dashboard.listenerAvailable != available { dashboard.listenerAvailable = available }
         if let until = dashboard.lab.until, now >= until { dashboard.lab.expire(at: now) }
         dashboard.expireReview(at: now)
         let status: String
@@ -1218,6 +1226,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         else if asleep || !sessionOK { status = "已保护" }
         else if !ax { status = "等待辅助功能" }
         else if !listen || !signals.active { status = "仅读菜单" }
+        else if dashboard.layout.id.isEmpty { status = "布局不可用" }
         else if checking != nil { status = "正在核对" }
         else if dashboard.canReview && live?.busy == false { status = "待确认" }
         else if let live { status = live.headline == "等待发现" ? "自动路由已开启" : live.headline }
@@ -1238,6 +1247,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             if dashboard.running != running { dashboard.running = running }
             if dashboard.ax != ax { dashboard.ax = ax }
             if dashboard.listen != listen { dashboard.listen = listen }
+            dashboard.permissions.update(ax: ax, listen: listen)
             if dashboard.active != (live != nil) { dashboard.active = live != nil }
             if dashboard.paused != paused { dashboard.paused = paused }
             if dashboard.status != status { dashboard.status = status }
