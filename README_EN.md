@@ -77,7 +77,7 @@ Hotkey Router requires two sensitive macOS permissions. The full source code is 
 
 ## Installation
 
-**26.2.15 · Build 132** adds a guide that follows System Settings and checks Accessibility and Input Monitoring as you go. Expand the help section to drag the app icon into the list. Checkup compares launcher settings locally when both Skydive and uTools are running. A conflict requires a keypress matching a unique foreground command and a verified external response or input source change.
+**26.2.16 · Build 133** Shortcut Lab now checks the keyboard layout before each test and cancels the test if the layout becomes unavailable. Stale launcher matches are cleared, and the dashboard distinguishes menu access from live key monitoring.
 
 **26.2.14 · Build 131** reduces false conflicts for shared macOS actions such as Force Quit and rechecks the clicked display after window activation.
 

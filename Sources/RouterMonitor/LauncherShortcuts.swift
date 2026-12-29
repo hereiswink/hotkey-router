@@ -86,6 +86,10 @@ struct LauncherMatch: Equatable, Sendable {
     let shortcut: Shortcut
     let owners: [Launcher]
     var names: String { owners.map(\.name).joined(separator: "、") }
+    var labHint: String {
+        RouteDiagnostics.isCandidate(shortcut, known: false)
+            ? "唤起快捷键设置" : "实验室检测需匹配唯一的前台菜单命令"
+    }
 
     static func scan(running: Set<String>, layout: Layout,
                      read: (Launcher) -> Data? = { $0.settings() }) -> [Self] {

@@ -2,6 +2,66 @@ import Testing
 import Foundation
 @testable import RouterMonitor
 
+@Test @MainActor func emptyLayoutBlocksLabEvenWithLiveListening() {
+    let model = Dashboard(nil)
+    model.ax = true
+    model.listen = true
+    model.active = true
+    model.listenerAvailable = true
+    model.layout = Layout(id: "", labels: [:])
+    #expect(!model.labAvailable)
+    #expect(!model.verification.routing)
+    #expect(model.verification.message.contains("键盘布局"))
+    model.startLab(at: 0) { nil }
+    #expect(model.lab.until == nil)
+    model.listenerAvailable = false
+    #expect(model.verification.status == "仅读菜单")
+    model.listen = false
+    #expect(model.verification.status == "需要授权")
+}
+
+@Test @MainActor func layoutLossEndsPendingLabBeforeTimeout() {
+    let model = Dashboard(nil)
+    let valid = Layout(id: "test", labels: [:])
+    model.layout = valid
+    model.listenerAvailable = true
+    model.startLab(at: 0) { valid }
+    #expect(model.lab.until == 30)
+    model.updateLayout(nil)
+    #expect(model.lab.until == nil)
+    model.lab.capture(at: 2, summary: "late", attempt: 1)
+    model.lab.expire(at: 30)
+    #expect(model.lab.result.contains("键盘布局"))
+    #expect(!model.lab.result.contains("30 秒"))
+    #expect(!model.labAvailable)
+    model.updateLayout(valid)
+    #expect(model.labAvailable && model.lab.until == nil)
+    model.startLab(at: 40) { valid }
+    #expect(model.lab.until == 70 && model.lab.result.isEmpty)
+    model.lab.capture(at: 41, summary: "recovered", attempt: 2)
+    model.updateLayout(nil)
+    #expect(model.lab.result == "recovered")
+}
+
+@Test @MainActor func labRejectsStaleLayoutAtStartAndRetriesWithoutRearming() {
+    let model = Dashboard(nil)
+    model.listenerAvailable = true
+    model.layout = Layout(id: "old", labels: [:])
+    model.startLab(at: 5) { nil }
+    #expect(!model.labAvailable && model.lab.until == nil)
+    #expect(model.layout.id.isEmpty)
+    model.updateLayout(Layout(id: "", labels: [0: "A"]))
+    #expect(!model.labAvailable)
+    let valid = Layout(id: "new", labels: [:])
+    model.updateLayout(valid)
+    #expect(model.labAvailable && model.lab.until == nil)
+    model.startLab(at: 10) { valid }
+    model.updateLayout(Layout(id: "other", labels: [:]))
+    #expect(model.lab.until == 40)
+    model.lab.expire(at: 40)
+    #expect(model.lab.result.contains("30 秒"))
+}
+
 @Test func labAcceptsOnePressAndOnlyItsOwnReceipt() {
     var lab = ShortcutLab()
     lab.start(at: 0)

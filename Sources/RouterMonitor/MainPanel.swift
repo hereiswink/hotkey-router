@@ -277,8 +277,8 @@ struct DashboardView: View {
                     else { model.screen = .settings }
                 } label: {
                     HStack(spacing: 6) {
-                        Circle().fill(model.active && model.ax && model.listen && !model.paused && model.status != "接管已停止" ? Color.green : .secondary).frame(width: 6,height: 6)
-                        Text(model.other ? "其他实例正在接管" : model.paused ? "已暂停" : !model.ax || !model.listen ? "需要授权" : model.status == "接管已停止" ? model.status : model.active ? "自动路由已开启" : "只读观察中").meta()
+                        Circle().fill(model.verification.routing ? Color.green : .secondary).frame(width: 6,height: 6)
+                        Text(model.verification.status).meta()
                     }
                 }.rowButton().padding(.leading, 10).padding(.top, 6)
             }
@@ -412,20 +412,23 @@ struct HomeView: View {
                     Button("权限引导") { model.permissions.show() }.secondaryButton()
                 } else if model.lab.until == nil {
                     Button(model.lab.result.isEmpty ? "检测一次" : "重新检测") {
-                        model.refreshLaunchers()
-                        model.lab.start(at: ProcessInfo.processInfo.systemUptime)
+                        model.startLab(at: ProcessInfo.processInfo.systemUptime)
                     }.secondaryButton().disabled(!model.labAvailable)
                 }
             }
             if !model.lab.result.isEmpty {
                 Text(model.lab.result).textSelection(.enabled)
                 if !model.lab.receipt.isEmpty { Text(model.lab.receipt).meta() }
-            } else if !model.labAvailable {
-                Text("请开启辅助功能和输入监控，并恢复监听。").meta()
+            }
+            if !model.labAvailable {
+                Text(model.verification.message).meta()
             } else {
-                Text(model.lab.until == nil
-                    ? "检测下一个组合键。原快捷键和路由仍会生效，请选用安全操作。"
-                    : "30 秒内用鼠标切到目标应用，按一次组合键，再回来查看。").meta()
+                if model.lab.result.isEmpty {
+                    Text(model.lab.until == nil
+                        ? "检测下一个组合键。原快捷键和路由仍会生效，请选用安全操作。"
+                        : "30 秒内用鼠标切到目标应用，按一次组合键，再回来查看。").meta()
+                }
+                Text(ShortcutLab.scopeHint).meta().fixedSize(horizontal: false, vertical: true)
             }
         }.surface()
     }
@@ -515,6 +518,7 @@ struct HomeView: View {
     }
 
     private var verificationBar: some View {
+        let verification = model.verification
         let items = model.candidates
         let matches = model.launcherMatches
         let hasDetails = !items.isEmpty || !matches.isEmpty
@@ -548,7 +552,7 @@ struct HomeView: View {
                                 Keycaps(model.caps(match.shortcut))
                                 Text(match.names)
                                 Spacer()
-                                Text("唤起快捷键设置").meta()
+                                Text(match.labHint).meta().fixedSize(horizontal: false, vertical: true)
                             }.padding(.horizontal,16).padding(.vertical,10)
                         }
                         let groups = Dictionary(grouping: items, by: \.app)
@@ -577,16 +581,6 @@ struct HomeView: View {
         .background(Color(nsColor: .controlBackgroundColor))
     }
 
-    private var verification: (status:String, message:String) {
-        if model.other { return ("已暂停","其他实例正在接管快捷键。") }
-        if model.status == "接管已停止" { return ("接管已停止","请在侧栏关闭再开启自动路由。") }
-        if model.paused || model.status == "已保护" {
-            return ("已暂停","恢复自动路由后会继续核对实际响应。")
-        }
-        if !model.ax || !model.listen { return ("需要授权","点按「权限引导」，按步骤开启所需权限。") }
-        if !model.active || model.status == "仅读菜单" { return ("仅观察","当前只核对实际按键和响应，不会改变快捷键行为。") }
-        return ("后台观察中","照常使用快捷键，确认冲突后会自动接入路由。")
-    }
     func heading(_ text:String,_ count:Int) -> some View {
         HStack { Text(text).sectionTitle();Text("\(count)").meta().fontWeight(.semibold).padding(.horizontal,8).padding(.vertical,3).background(Color.primary.opacity(0.06),in:.rect(cornerRadius: HR.Radius.key)) }
     }

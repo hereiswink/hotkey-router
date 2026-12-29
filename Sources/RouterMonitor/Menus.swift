@@ -16,6 +16,7 @@ enum Keyboard {
               let identifier = TISGetInputSourceProperty(source, kTISPropertyInputSourceID),
               let data = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
         let id = Unmanaged<CFString>.fromOpaque(identifier).takeUnretainedValue() as String
+        guard !id.isEmpty else { return nil }
         let bytes = Unmanaged<CFData>.fromOpaque(data).takeUnretainedValue()
         guard let ptr = CFDataGetBytePtr(bytes) else { return nil }
         let layout = UnsafeRawPointer(ptr).assumingMemoryBound(to: UCKeyboardLayout.self)

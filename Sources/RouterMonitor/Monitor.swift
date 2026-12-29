@@ -838,7 +838,15 @@ final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             front = current
             switches += 1
         }
-        guard let front, front.processIdentifier != getpid() else { watch(nil); return }
+        guard let front, front.processIdentifier != getpid() else {
+            watch(nil)
+            // A disabled lab must recover without asking the user to leave this window.
+            if dashboard.visible, dashboard.layout.id.isEmpty, now >= nextCheck {
+                nextCheck = now + 0.45
+                dashboard.updateLayout(Keyboard.layout())
+            }
+            return
+        }
         if ax { watch(front.processIdentifier) }
         if let bundle = front.bundleIdentifier, dashboard.current != bundle { dashboard.current = bundle }
         guard now >= nextCheck else { return }
@@ -849,17 +857,14 @@ final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             reset()
             self.front = front
         }
-        if layout == nil { layout = Keyboard.layout() }
+        if layout == nil {
+            layout = Keyboard.layout()
+            dashboard.updateLayout(layout)
+        }
         guard let layout else { return }
         if now >= nextRead {
             system = layout.systemBindings()
             if dashboard.systems != system { live?.invalidate(); dashboard.systems = system }
-            if dashboard.layout.id != layout.id {
-                dashboard.customKeys.removeAll()
-                dashboard.catalogs.removeAll()
-                dashboard.reads.removeAll()
-                dashboard.layout = layout
-            }
         }
         guard ax else { if now >= nextRead { nextRead = now + 5 }; return }
         if signals.active && (!unique.isEmpty || live != nil || dashboard.tracing) {
@@ -1296,7 +1301,7 @@ final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                                       peer: t.peer?.bundleIdentifier, keys: t.layout.caps(t.evidence.shortcut))
         }
         let available = sessionOK && ax && listen && signals.active && !paused && !asleep
-        if dashboard.labAvailable != available { dashboard.labAvailable = available }
+        if dashboard.listenerAvailable != available { dashboard.listenerAvailable = available }
         if let until = dashboard.lab.until, now >= until { dashboard.lab.expire(at: now) }
         dashboard.expireReview(at: now)
         let status: String
@@ -1304,6 +1309,7 @@ final class Monitor: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         else if asleep || !sessionOK { status = "已保护" }
         else if !ax { status = "等待辅助功能" }
         else if !listen || !signals.active { status = "仅读菜单" }
+        else if dashboard.layout.id.isEmpty { status = "布局不可用" }
         else if checking != nil { status = "正在核对" }
         else if dashboard.canReview && live?.busy == false { status = "待确认" }
         else if let live { status = live.headline == "等待发现" ? "自动路由已开启" : live.headline }

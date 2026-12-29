@@ -75,3 +75,29 @@ import Testing
     lab.verified(6, responder: "Receiver")
     #expect(lab.receipt.isEmpty)
 }
+
+@Test @MainActor func verificationRequiresLiveListeningEvenWithBothPermissions() {
+    let model = Dashboard(nil)
+    model.layout = Layout(id: "test", labels: [:])
+    model.ax = true
+    model.status = "仅读菜单"
+    #expect(model.verification.status == "需要授权")
+    model.listen = true
+    for automatic in [false, true] {
+        model.active = automatic
+        model.listenerAvailable = false
+        #expect(model.verification.status == "仅读菜单")
+        #expect(model.verification.message.contains("无法检测实际按键"))
+        #expect(!model.verification.routing)
+        model.listenerAvailable = true
+        #expect(model.verification.status == (automatic ? "自动路由已开启" : "只读观察中"))
+        #expect(model.verification.routing == automatic)
+    }
+    model.status = "接管已停止"
+    #expect(!model.verification.routing)
+    model.listenerAvailable = false
+    model.status = "已保护"
+    #expect(model.verification.status == "已保护")
+    model.paused = true
+    #expect(model.verification.status == "已暂停")
+}

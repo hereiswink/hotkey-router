@@ -482,6 +482,7 @@ struct SettingsView: View {
         if model.status == "接管已停止" { return "请在侧栏关闭再开启自动路由。" }
         if model.status == "已保护" { return "当前处于受保护状态，快捷键接管已暂停。" }
         if model.status == "仅读菜单" { return "正在等待键盘监听恢复。" }
+        if model.status == "布局不可用" { return model.verification.message }
         return model.active ? "暂停服务会暂时停止接管，不会删除已保存的规则。" : "要使用冲突选择器，请打开侧栏的「自动路由」。"
     }
 
